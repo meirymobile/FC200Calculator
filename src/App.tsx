@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CasioFC200V } from './components/CasioFC200V';
+import { CasioFX991EX } from './components/CasioFX991EX';
 import { ReportsPanel } from './components/ReportsPanel';
 import { UserGuideModal } from './components/UserGuideModal';
 import { MobileInstallModal } from './components/MobileInstallModal';
-import { SettingsModal } from './components/SettingsModal';
+import { SettingsModal, CalculatorModel } from './components/SettingsModal';
 import { FinancialPresets, PresetType } from './components/FinancialPresets';
 import {
   StepExplanation,
@@ -17,9 +18,7 @@ import {
   FileSpreadsheet,
   HelpCircle,
   Smartphone,
-  Layers,
-  ChevronLeft,
-  ChevronRight,
+  BarChart3,
 } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -60,6 +59,25 @@ export const App: React.FC = () => {
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [isMobileModalOpen, setIsMobileModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  // Active calculator model (persisted)
+  const [calculatorModel, setCalculatorModel] = useState<CalculatorModel>(() => {
+    try {
+      const saved = localStorage.getItem('casio_calc_model');
+      if (saved === 'fc200v' || saved === 'fx991ex') return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 'fc200v';
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('casio_calc_model', calculatorModel);
+    } catch {
+      // ignore storage errors
+    }
+  }, [calculatorModel]);
 
   // View mode for mobile/desktop
   const [mobileTab, setMobileTab] = useState<'calc' | 'reports'>('calc');
@@ -144,27 +162,54 @@ export const App: React.FC = () => {
           
           {/* Logo & Title */}
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-700 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20 text-white font-black text-sm">
-              FC
+            <div className={`w-9 h-9 rounded-xl bg-gradient-to-tr ${calculatorModel === 'fx991ex' ? 'from-sky-600 to-cyan-500 shadow-sky-500/20' : 'from-blue-700 to-indigo-600 shadow-blue-500/20'} flex items-center justify-center shadow-lg text-white font-black text-sm`}>
+              {calculatorModel === 'fx991ex' ? 'FX' : 'FC'}
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-sm sm:text-base font-extrabold tracking-wide text-white">
-                  Casio FC-200V
+                  {calculatorModel === 'fx991ex' ? 'Casio fx-991EX ClassWiz' : 'Casio FC-200V'}
                 </h1>
-                <span className="text-[10px] bg-blue-500/20 text-blue-400 font-bold px-1.5 py-0.5 rounded border border-blue-500/30">
-                  Simulator & Reports Studio
+                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${calculatorModel === 'fx991ex' ? 'bg-sky-500/20 text-sky-400 border-sky-500/30' : 'bg-blue-500/20 text-blue-400 border-blue-500/30'}`}>
+                  {calculatorModel === 'fx991ex' ? 'Statistics & Distributions' : 'Simulator & Reports Studio'}
                 </span>
               </div>
               <p className="text-[11px] text-zinc-400 hidden sm:block">
-                מחשבון פיננסי מקצועי • פתרונות מלאים שלב-אחר-שלב • לוח סילוקין וייצוא לאקסל
+                {calculatorModel === 'fx991ex'
+                  ? 'מחשבון סטטיסטי ומדעי מלא • 1-Var, 7 רגרסיות והתפלגויות (נורמלית, בינומית, פואסון)'
+                  : 'מחשבון פיננסי מקצועי • פתרונות מלאים שלב-אחר-שלב • לוח סילוקין וייצוא לאקסל'}
               </p>
             </div>
           </div>
 
           {/* Action buttons on desktop */}
           <div className="flex items-center gap-2">
-            {/* Layout switch for desktop */}
+            {/* Calculator Model Switcher (FC-200V <-> fx-991EX) */}
+            <div className="hidden lg:flex items-center bg-zinc-900 rounded-xl p-1 border border-zinc-800 text-xs">
+              <button
+                type="button"
+                onClick={() => setCalculatorModel('fc200v')}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all ${
+                  calculatorModel === 'fc200v' ? 'bg-blue-600 text-white font-bold shadow' : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <Calculator className="w-3.5 h-3.5" />
+                <span>FC-200V פיננסי</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCalculatorModel('fx991ex')}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all ${
+                  calculatorModel === 'fx991ex' ? 'bg-sky-600 text-white font-bold shadow' : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <BarChart3 className="w-3.5 h-3.5" />
+                <span>fx-991EX סטטיסטי</span>
+              </button>
+            </div>
+
+            {/* Layout switch for desktop (FC-200V only) */}
+            {calculatorModel === 'fc200v' && (
             <div className="hidden lg:flex items-center bg-zinc-900 rounded-xl p-1 border border-zinc-800 text-xs">
               <button
                 type="button"
@@ -194,6 +239,7 @@ export const App: React.FC = () => {
                 דוחות בלבד
               </button>
             </div>
+            )}
 
             {/* Guide Button */}
             <button
@@ -252,57 +298,67 @@ export const App: React.FC = () => {
 
       {/* Main Studio Body */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-2 sm:p-6 flex flex-col justify-center">
-        {/* Quick Presets Bar - Hidden on mobile, shown on desktop (lg:block) */}
-        <div className="hidden lg:block mb-4">
-          <FinancialPresets onSelectPreset={handleSelectPreset} />
-        </div>
-
-        {/* Responsive Grid Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
-          {/* CALCULATOR COLUMN */}
-          {layoutMode !== 'reportsOnly' && (
-            <div
-              className={`flex justify-center transition-all ${
-                layoutMode === 'calcOnly' ? 'lg:col-span-12' : 'lg:col-span-5'
-              } ${mobileTab === 'reports' ? 'hidden lg:flex' : 'flex'}`}
-            >
-              <CasioFC200V
-                onSolutionGenerated={handleSolutionGenerated}
-                onAmortizationUpdated={handleAmortizationUpdated}
-                onCashFlowUpdated={handleCashFlowUpdated}
-                onOpenMobileGuide={() => setIsMobileModalOpen(true)}
-                onOpenSettings={() => setIsSettingsOpen(true)}
-                presetData={presetData}
-              />
+        {calculatorModel === 'fx991ex' ? (
+          <div className="flex justify-center">
+            <CasioFX991EX onOpenSettings={() => setIsSettingsOpen(true)} />
+          </div>
+        ) : (
+          <>
+            {/* Quick Presets Bar - Hidden on mobile, shown on desktop (lg:block) */}
+            <div className="hidden lg:block mb-4">
+              <FinancialPresets onSelectPreset={handleSelectPreset} />
             </div>
-          )}
 
-          {/* REPORTS & EXCEL STUDIO COLUMN */}
-          {layoutMode !== 'calcOnly' && (
-            <div
-              className={`transition-all ${
-                layoutMode === 'reportsOnly' ? 'lg:col-span-12' : 'lg:col-span-7'
-              } ${mobileTab === 'calc' ? 'hidden lg:block' : 'block'} min-h-[600px]`}
-            >
-              <ReportsPanel
-                currentSolution={currentSolution}
-                amortizationSummary={amortizationSummary}
-                tvmParams={tvmParams}
-                cashFlowParams={cashFlowParams}
-                cashFlowResults={cashFlowResults}
-                onOpenMobileGuide={() => setIsMobileModalOpen(true)}
-              />
+            {/* Responsive Grid Layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              
+              {/* CALCULATOR COLUMN */}
+              {layoutMode !== 'reportsOnly' && (
+                <div
+                  className={`flex justify-center transition-all ${
+                    layoutMode === 'calcOnly' ? 'lg:col-span-12' : 'lg:col-span-5'
+                  } ${mobileTab === 'reports' ? 'hidden lg:flex' : 'flex'}`}
+                >
+                  <CasioFC200V
+                    onSolutionGenerated={handleSolutionGenerated}
+                    onAmortizationUpdated={handleAmortizationUpdated}
+                    onCashFlowUpdated={handleCashFlowUpdated}
+                    onOpenMobileGuide={() => setIsMobileModalOpen(true)}
+                    onOpenSettings={() => setIsSettingsOpen(true)}
+                    presetData={presetData}
+                  />
+                </div>
+              )}
+
+              {/* REPORTS & EXCEL STUDIO COLUMN */}
+              {layoutMode !== 'calcOnly' && (
+                <div
+                  className={`transition-all ${
+                    layoutMode === 'reportsOnly' ? 'lg:col-span-12' : 'lg:col-span-7'
+                  } ${mobileTab === 'calc' ? 'hidden lg:block' : 'block'} min-h-[600px]`}
+                >
+                  <ReportsPanel
+                    currentSolution={currentSolution}
+                    amortizationSummary={amortizationSummary}
+                    tvmParams={tvmParams}
+                    cashFlowParams={cashFlowParams}
+                    cashFlowResults={cashFlowResults}
+                    onOpenMobileGuide={() => setIsMobileModalOpen(true)}
+                  />
+                </div>
+              )}
+
             </div>
-          )}
-
-        </div>
+          </>
+        )}
       </main>
 
       {/* Modals */}
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
+        calculatorModel={calculatorModel}
+        onSelectCalculatorModel={(model) => setCalculatorModel(model)}
         layoutMode={layoutMode}
         onSelectLayout={(mode) => {
           setLayoutMode(mode);

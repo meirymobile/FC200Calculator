@@ -63,6 +63,14 @@ export function evaluateMathExpression(
     }
   }
 
+  // Handle infix nPr / nCr notation like 5ℙ3 or 5ℂ3 (used by fx-991EX)
+  sanitized = sanitized
+    .replace(/(\d+(?:\.\d+)?|\([^()]+\))ℙ(\d+(?:\.\d+)?|\([^()]+\))/g, 'nPr($1,$2)')
+    .replace(/(\d+(?:\.\d+)?|\([^()]+\))ℂ(\d+(?:\.\d+)?|\([^()]+\))/g, 'nCr($1,$2)');
+
+  // Handle percentage suffix e.g. 50% -> (50/100)
+  sanitized = sanitized.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+
   // Handle factorials x!
   sanitized = sanitized.replace(/(\d+(?:\.\d+)?|\([^()]+\))!/g, 'fact($1)');
 

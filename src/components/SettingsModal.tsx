@@ -13,6 +13,7 @@ import {
   Volume2,
   VolumeX,
   Vibrate,
+  BarChart3,
 } from 'lucide-react';
 import { PresetType } from './FinancialPresets';
 import {
@@ -24,9 +25,13 @@ import {
   playKeyClick,
 } from '../utils/soundEffects';
 
+export type CalculatorModel = 'fc200v' | 'fx991ex';
+
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  calculatorModel: CalculatorModel;
+  onSelectCalculatorModel: (model: CalculatorModel) => void;
   layoutMode: 'split' | 'calcOnly' | 'reportsOnly';
   onSelectLayout: (mode: 'split' | 'calcOnly' | 'reportsOnly') => void;
   onSelectPreset: (preset: PresetType) => void;
@@ -37,6 +42,8 @@ interface SettingsModalProps {
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   onClose,
+  calculatorModel,
+  onSelectCalculatorModel,
   layoutMode,
   onSelectLayout,
   onSelectPreset,
@@ -60,7 +67,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-white">הגדרות ותפריט סטודיו</h2>
-              <p className="text-[11px] text-zinc-400">Casio FC-200V Studio Menu</p>
+              <p className="text-[11px] text-zinc-400">Casio FC-200V &amp; fx-991EX ClassWiz</p>
             </div>
           </div>
           <button
@@ -72,7 +79,67 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </button>
         </div>
 
-        {/* Section 1: View Mode */}
+        {/* Section 0: Calculator Model Switcher */}
+        <div className="mb-5">
+          <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider block mb-2">
+            בחירת מחשבון (החלפה מהירה)
+          </label>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                playKeyClick('func');
+                onSelectCalculatorModel('fc200v');
+                onClose();
+              }}
+              className={`p-3 rounded-2xl border flex flex-col items-start gap-1 text-right transition-all ${
+                calculatorModel === 'fc200v'
+                  ? 'bg-blue-600/20 border-blue-500 text-white shadow-lg shadow-blue-500/10'
+                  : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
+              }`}
+            >
+              <div className="flex items-center justify-between w-full">
+                <Calculator className={`w-4 h-4 ${calculatorModel === 'fc200v' ? 'text-blue-400' : 'text-zinc-500'}`} />
+                <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300">
+                  פיננסי
+                </span>
+              </div>
+              <div className="text-xs font-extrabold mt-0.5">Casio FC-200V</div>
+              <div className="text-[10px] text-zinc-400 leading-snug">
+                ריבית דריבית, תזרימים, לוח סילוקין, אג״ח
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playKeyClick('func');
+                onSelectCalculatorModel('fx991ex');
+                onClose();
+              }}
+              className={`p-3 rounded-2xl border flex flex-col items-start gap-1 text-right transition-all ${
+                calculatorModel === 'fx991ex'
+                  ? 'bg-sky-500/20 border-sky-400 text-white shadow-lg shadow-sky-500/10'
+                  : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
+              }`}
+            >
+              <div className="flex items-center justify-between w-full">
+                <BarChart3 className={`w-4 h-4 ${calculatorModel === 'fx991ex' ? 'text-sky-400' : 'text-zinc-500'}`} />
+                <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">
+                  סטטיסטי
+                </span>
+              </div>
+              <div className="text-xs font-extrabold mt-0.5">Casio fx-991EX</div>
+              <div className="text-[10px] text-zinc-400 leading-snug">
+                משתנה 1, 7 רגרסיות, נורמלית, בינומית ופואסון
+              </div>
+            </button>
+          </div>
+        </div>
+
+        {/* Section 1: View Mode (shown for FC-200V) */}
+        {calculatorModel === 'fc200v' && (
+        <>
         <div className="mb-5">
           <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider block mb-2">
             תצוגת מסך
@@ -195,6 +262,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </button>
           </div>
         </div>
+        </>
+        )}
 
         {/* Section 3: Tools & Sound */}
         <div className="space-y-2 pt-2 border-t border-zinc-800">
