@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { CashFlowParams } from '../types/calculator';
 import { expandCashFlows, calculateNPV, solveCashFlow } from '../engine/cashflow';
 import { formatCasioLCD } from '../utils/casioFormat';
@@ -13,6 +14,8 @@ import {
   Copy,
   Check,
   Crosshair,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 
 interface CashFlowChartProps {
@@ -52,8 +55,11 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({ params, compact = 
   const [pinnedPoint, setPinnedPoint] = useState<PinnedPoint | null>(null);
   const [hoverRate, setHoverRate] = useState<number | null>(null);
   const [copiedMsg, setCopiedMsg] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fsSize, setFsSize] = useState<{ w: number; h: number }>({ w: 800, h: 520 });
 
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const plotBoxRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{
     active: boolean;
     moved: boolean;
@@ -73,6 +79,42 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({ params, compact = 
     setCustomBounds(null);
     setPinnedPoint(null);
   }, [params]);
+
+  // Fullscreen Escape key & ResizeObserver for crisp 100% viewport fill
+  useEffect(() => {
+    if (!isFullscreen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+
+    const updateSize = () => {
+      const el = plotBoxRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 100 && rect.height > 100) {
+        setFsSize({ w: Math.round(rect.width), h: Math.round(rect.height) });
+      }
+    };
+
+    updateSize();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateSize) : null;
+    if (ro && plotBoxRef.current) ro.observe(plotBoxRef.current);
+    window.addEventListener('resize', updateSize);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', updateSize);
+      ro?.disconnect();
+    };
+  }, [isFullscreen]);
 
   // Core financial calculations & Auto-Fit bounds guaranteeing ALL key points fit on screen
   const analysis = useMemo(() => {
@@ -156,9 +198,9 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({ params, compact = 
       100
   );
 
-  // SVG Layout Dimensions
-  const W = 560;
-  const H = compact ? 280 : 320;
+  // SVG Layout Dimensions (dynamic full-bleed in fullscreen mode)
+  const W = isFullscreen ? Math.max(360, fsSize.w) : 560;
+  const H = isFullscreen ? Math.max(260, fsSize.h) : compact ? 280 : 320;
   const padL = 62;
   const padR = 22;
   const padT = 24;
@@ -465,8 +507,22 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({ params, compact = 
   const yMaxLoss = yScale(analysis.maxLoss);
   const xZeroAxis = xScale(0);
 
-  return (
-    <div className="bg-zinc-950 rounded-2xl border border-zinc-800 p-3 sm:p-4 text-slate-100 space-y-2.5">
+  const chartContent = (
+    <div
+      className={
+        isFullscreen
+          ? 'fixed inset-0 z-[120] bg-[#0b0d11] text-slate-100 flex flex-col gap-2 p-2.5 sm:p-4 h-[100dvh] w-screen overflow-hidden'
+          : 'bg-zinc-950 rounded-2xl border border-zinc-800 p-3 sm:p-4 text-slate-100 space-y-2.5'
+      }
+      style={
+        isFullscreen
+          ? {
+              paddingTop: 'max(0.65rem, env(safe-area-inset-top))',
+              paddingBottom: 'max(0.65rem, env(safe-area-inset-bottom))',
+            }
+          : undefined
+      }
+    >
       {/* Header + Zoom Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -691,15 +747,43 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({ params, compact = 
         </div>
       )}
 
-      {/* Interactive SVG Plot with Clipping, Zoom, Pinch & Pan */}
+      {/* Interactive SVG Plot with Clipping, Zoom, Pinch, Pan & Top-Right Fullscreen Button */}
       <div
+        ref={plotBoxRef}
         dir="ltr"
-        className="w-full rounded-xl bg-[#0b0d11] border border-zinc-800/90 p-1 overflow-hidden"
+        className={`relative w-full rounded-xl bg-[#0b0d11] border border-zinc-800/90 p-1 overflow-hidden ${
+          isFullscreen ? 'flex-1 min-h-0' : ''
+        }`}
       >
+        {/* Top-Right Inside-Graph Fullscreen Toggle Button */}
+        <button
+          type="button"
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            playKeyClick('func');
+            setIsFullscreen((f) => !f);
+          }}
+          className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1 px-2 py-1.5 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 hover:text-white border border-zinc-700/80 shadow-lg backdrop-blur-sm active:scale-95 transition-all"
+          title={isFullscreen ? 'צמצם ממסך מלא' : 'הגדל גרף למסך מלא'}
+        >
+          {isFullscreen ? (
+            <>
+              <Minimize2 className="w-3.5 h-3.5 text-amber-400" />
+              <span className="text-[10px] font-bold">צמצם</span>
+            </>
+          ) : (
+            <Maximize2 className="w-3.5 h-3.5 text-emerald-400" />
+          )}
+        </button>
+
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
-          className="w-full h-auto block select-none cursor-grab active:cursor-grabbing"
+          className={`w-full block select-none cursor-grab active:cursor-grabbing ${
+            isFullscreen ? 'h-full' : 'h-auto'
+          }`}
           style={{ touchAction: 'none', direction: 'ltr' }}
           onMouseDown={onMouseDown}
           onMouseMove={onMouseMove}
@@ -880,7 +964,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({ params, compact = 
                   strokeOpacity="0.9"
                 />
                 <rect
-                  x={W - padR - 148}
+                  x={padL + 10}
                   y={Math.max(padT + 2, yMaxProfit - 17)}
                   width={144}
                   height={15}
@@ -891,7 +975,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({ params, compact = 
                   strokeWidth="0.7"
                 />
                 <text
-                  x={W - padR - 76}
+                  x={padL + 82}
                   y={Math.max(padT + 2, yMaxProfit - 17) + 10.5}
                   textAnchor="middle"
                   fill="#6ee7b7"
@@ -1155,6 +1239,12 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({ params, compact = 
       </div>
     </div>
   );
+
+  if (isFullscreen && typeof document !== 'undefined') {
+    return createPortal(chartContent, document.body);
+  }
+
+  return chartContent;
 };
 
 interface CashFlowChartModalProps {
