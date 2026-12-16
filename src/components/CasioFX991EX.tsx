@@ -42,10 +42,12 @@ import {
   ChevronDown,
   Power,
   ClipboardPaste,
+  ArrowLeftRight,
 } from 'lucide-react';
 
 interface CasioFX991EXProps {
   onOpenSettings?: () => void;
+  onSwitchCalculator?: () => void;
 }
 
 const DEFAULT_STAT_ROWS: FxStatRow[] = [
@@ -56,7 +58,10 @@ const DEFAULT_STAT_ROWS: FxStatRow[] = [
   { id: 'r5', x: 95, y: 22, freq: 1 },
 ];
 
-export const CasioFX991EX: React.FC<CasioFX991EXProps> = ({ onOpenSettings }) => {
+export const CasioFX991EX: React.FC<CasioFX991EXProps> = ({
+  onOpenSettings,
+  onSwitchCalculator,
+}) => {
   // Power & UI states
   const [isPoweredOn, setIsPoweredOn] = useState(true);
   const [isScreenExpanded, setIsScreenExpanded] = useState(false);
@@ -1035,7 +1040,7 @@ export const CasioFX991EX: React.FC<CasioFX991EXProps> = ({ onOpenSettings }) =>
           </div>
 
           {/* Solar Cell */}
-          <div className="w-16 h-7 rounded bg-[#0c0e12] border border-zinc-700/60 p-0.5 shadow-inner overflow-hidden">
+          <div className="w-12 sm:w-16 h-7 rounded bg-[#0c0e12] border border-zinc-700/60 p-0.5 shadow-inner overflow-hidden shrink-0">
             <div className="h-full w-full bg-gradient-to-r from-[#1d1414] via-[#2f1e1e] to-[#1d1414] flex justify-evenly items-center">
               <div className="w-px h-full bg-zinc-700/50" />
               <div className="w-px h-full bg-zinc-700/50" />
@@ -1076,18 +1081,34 @@ export const CasioFX991EX: React.FC<CasioFX991EXProps> = ({ onOpenSettings }) =>
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                playKeyClick('func');
-                onOpenSettings?.();
-              }}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#252933] hover:bg-[#323745] text-zinc-200 hover:text-white text-[10px] sm:text-[10.5px] font-bold border border-zinc-700/80 shadow-sm active:scale-95 transition-all"
-              title="הגדרות והחלפת מחשבון"
-            >
-              <Settings className="w-3 h-3 text-sky-400" />
-              <span>Settings</span>
-            </button>
+            <div className="flex items-center gap-1">
+              {onSwitchCalculator && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playKeyClick('solve');
+                    onSwitchCalculator();
+                  }}
+                  className="flex items-center gap-1 px-2 py-1 rounded-md bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 hover:text-white text-[9.5px] sm:text-[10px] font-extrabold border border-blue-500/40 shadow-sm active:scale-95 transition-all"
+                  title="מעבר מהיר למחשבון הפיננסי FC-200V"
+                >
+                  <ArrowLeftRight className="w-2.5 h-2.5" />
+                  <span>FC-200V</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  playKeyClick('func');
+                  onOpenSettings?.();
+                }}
+                className="flex items-center gap-1 px-2 py-1 rounded-md bg-[#252933] hover:bg-[#323745] text-zinc-200 hover:text-white text-[9.5px] sm:text-[10px] font-bold border border-zinc-700/80 shadow-sm active:scale-95 transition-all"
+                title="הגדרות והחלפת מחשבון"
+              >
+                <Settings className="w-3 h-3 text-sky-400" />
+                <span>Settings</span>
+              </button>
+            </div>
           </div>
         </div>
 

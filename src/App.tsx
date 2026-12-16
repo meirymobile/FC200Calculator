@@ -60,13 +60,15 @@ export const App: React.FC = () => {
   const [isMobileModalOpen, setIsMobileModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-  // Active calculator model (persisted)
+  // Active calculator model (supports URL ?calc=fx991ex|fc200v for separate PWA shortcuts + localStorage)
   const [calculatorModel, setCalculatorModel] = useState<CalculatorModel>(() => {
     try {
+      const urlParam = new URLSearchParams(window.location.search).get('calc');
+      if (urlParam === 'fx991ex' || urlParam === 'fc200v') return urlParam;
       const saved = localStorage.getItem('casio_calc_model');
       if (saved === 'fc200v' || saved === 'fx991ex') return saved;
     } catch {
-      // ignore storage errors
+      // ignore storage/URL errors
     }
     return 'fc200v';
   });
@@ -74,8 +76,22 @@ export const App: React.FC = () => {
   useEffect(() => {
     try {
       localStorage.setItem('casio_calc_model', calculatorModel);
+      // Sync URL query param & document title so iOS/Android "Add to Home Screen" can create a direct icon per calculator
+      const url = new URL(window.location.href);
+      url.searchParams.set('calc', calculatorModel);
+      window.history.replaceState({}, '', url.toString());
+
+      document.title =
+        calculatorModel === 'fx991ex'
+          ? 'Casio fx-991EX ClassWiz - מחשבון סטטיסטי'
+          : 'Casio FC-200V - מחשבון פיננסי';
+
+      const appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+      if (appleTitle) {
+        appleTitle.setAttribute('content', calculatorModel === 'fx991ex' ? 'fx-991EX' : 'FC-200V');
+      }
     } catch {
-      // ignore storage errors
+      // ignore storage/history errors
     }
   }, [calculatorModel]);
 
@@ -300,7 +316,10 @@ export const App: React.FC = () => {
       <main className="flex-1 max-w-7xl w-full mx-auto p-2 sm:p-6 flex flex-col justify-center">
         {calculatorModel === 'fx991ex' ? (
           <div className="flex justify-center">
-            <CasioFX991EX onOpenSettings={() => setIsSettingsOpen(true)} />
+            <CasioFX991EX
+              onOpenSettings={() => setIsSettingsOpen(true)}
+              onSwitchCalculator={() => setCalculatorModel('fc200v')}
+            />
           </div>
         ) : (
           <>
@@ -325,6 +344,7 @@ export const App: React.FC = () => {
                     onCashFlowUpdated={handleCashFlowUpdated}
                     onOpenMobileGuide={() => setIsMobileModalOpen(true)}
                     onOpenSettings={() => setIsSettingsOpen(true)}
+                    onSwitchCalculator={() => setCalculatorModel('fx991ex')}
                     presetData={presetData}
                   />
                 </div>

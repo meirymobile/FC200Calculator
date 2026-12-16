@@ -49,7 +49,7 @@ import {
 } from '../engine/solutionsGenerator';
 import { playKeyClick, toggleSound, isSoundEnabled } from '../utils/soundEffects';
 import { formatCasioLCD } from '../utils/casioFormat';
-import { Volume2, VolumeX, Settings, ChevronDown, ChevronUp, Power, ClipboardPaste } from 'lucide-react';
+import { Volume2, VolumeX, Settings, ChevronDown, ChevronUp, Power, ClipboardPaste, ArrowLeftRight } from 'lucide-react';
 import { requestWakeLock, releaseWakeLock } from '../utils/wakeLock';
 import { copyNumberToClipboard, pasteNumberFromClipboard } from '../utils/clipboard';
 import { ExpandedTouchScreen } from './ExpandedTouchScreen';
@@ -60,6 +60,7 @@ interface CasioFC200VProps {
   onCashFlowUpdated: (params: CashFlowParams, results: CashFlowResults) => void;
   onOpenMobileGuide: () => void;
   onOpenSettings?: () => void;
+  onSwitchCalculator?: () => void;
   presetData?: {
     mode: CalculatorMode;
     tvm?: TVMParams;
@@ -75,6 +76,7 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
   onCashFlowUpdated,
   onOpenMobileGuide,
   onOpenSettings,
+  onSwitchCalculator,
   presetData,
 }) => {
   // Mode state
@@ -1090,7 +1092,7 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
           </div>
 
           {/* Center: Glossy Solar Cell with photovoltaic lines */}
-          <div className="w-16 h-7 rounded bg-[#0d0f13] border border-zinc-700/60 p-0.5 shadow-inner flex flex-col justify-between overflow-hidden">
+          <div className="w-12 sm:w-16 h-7 rounded bg-[#0d0f13] border border-zinc-700/60 p-0.5 shadow-inner flex flex-col justify-between overflow-hidden shrink-0">
             <div className="h-full w-full bg-gradient-to-r from-[#1a1212] via-[#2a1b1b] to-[#1a1212] flex justify-evenly items-center">
               <div className="w-px h-full bg-zinc-700/50" />
               <div className="w-px h-full bg-zinc-700/50" />
@@ -1136,19 +1138,35 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
               </button>
             </div>
 
-            {/* New Settings Button (Green Box) */}
-            <button
-              type="button"
-              onClick={() => {
-                playKeyClick('func');
-                onOpenSettings?.();
-              }}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#252830] hover:bg-[#323642] text-zinc-200 hover:text-white text-[10px] sm:text-[10.5px] font-bold border border-zinc-700/80 shadow-sm active:scale-95 transition-all"
-              title="הגדרות ותפריט סטודיו"
-            >
-              <Settings className="w-3 h-3 text-blue-400" />
-              <span>Settings</span>
-            </button>
+            {/* One-tap Switch + Settings Buttons */}
+            <div className="flex items-center gap-1">
+              {onSwitchCalculator && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playKeyClick('solve');
+                    onSwitchCalculator();
+                  }}
+                  className="flex items-center gap-1 px-2 py-1 rounded-md bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 hover:text-white text-[9.5px] sm:text-[10px] font-extrabold border border-sky-500/40 shadow-sm active:scale-95 transition-all"
+                  title="מעבר מהיר למחשבון הסטטיסטי fx-991EX"
+                >
+                  <ArrowLeftRight className="w-2.5 h-2.5" />
+                  <span>fx-991EX</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  playKeyClick('func');
+                  onOpenSettings?.();
+                }}
+                className="flex items-center gap-1 px-2 py-1 rounded-md bg-[#252830] hover:bg-[#323642] text-zinc-200 hover:text-white text-[9.5px] sm:text-[10px] font-bold border border-zinc-700/80 shadow-sm active:scale-95 transition-all"
+                title="הגדרות ותפריט סטודיו"
+              >
+                <Settings className="w-3 h-3 text-blue-400" />
+                <span>Settings</span>
+              </button>
+            </div>
           </div>
         </div>
 
