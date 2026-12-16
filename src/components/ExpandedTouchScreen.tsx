@@ -422,8 +422,8 @@ export const ExpandedTouchScreen: React.FC<ExpandedTouchScreenProps> = ({
             <span>הדבק</span>
           </button>
 
-          {/* Cash NPV Graph Button (only in CASH mode) */}
-          {mode === 'CASH' && onOpenCashChart && (
+          {/* Cash NPV Graph Button (always available in FC-200V touch drawer) */}
+          {onOpenCashChart && (
             <button
               type="button"
               onClick={() => {

@@ -1226,46 +1226,48 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
               />
             </div>
 
-            {/* Small Expand & Quick Paste Buttons under LCD Screen */}
+            {/* Small Expand, Paste & NPV Graph Buttons under LCD Screen */}
             {isPoweredOn && (
-              <div className="flex items-center justify-center gap-2 -mt-1 mb-2 z-10 relative">
+              <div className="flex items-center justify-center flex-wrap gap-1.5 -mt-1 mb-2 z-10 relative">
                 <button
                   type="button"
                   onClick={() => {
                     playKeyClick('func');
                     setIsScreenExpanded(true);
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1c1e24] hover:bg-[#252832] text-zinc-300 hover:text-white border border-zinc-700/60 shadow text-[10px] font-bold transition-all active:scale-95 group"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1c1e24] hover:bg-[#252832] text-zinc-300 hover:text-white border border-zinc-700/60 shadow text-[10px] font-bold transition-all active:scale-95 group"
                   title="הרחבת מסך מגע (Touch Screen)"
                 >
                   <ChevronDown className="w-3.5 h-3.5 text-emerald-400 group-hover:translate-y-0.5 transition-transform animate-pulse" />
-                  <span>הרחבת מסך מגע</span>
+                  <span>הרחבת מסך</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handlePasteFromClipboard}
-                  className="flex items-center gap-1 px-3 py-1 rounded-full bg-[#1c1e24] hover:bg-[#252832] text-zinc-300 hover:text-white border border-zinc-700/60 shadow text-[10px] font-bold transition-all active:scale-95"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1c1e24] hover:bg-[#252832] text-zinc-300 hover:text-white border border-zinc-700/60 shadow text-[10px] font-bold transition-all active:scale-95"
                   title="הדבק מספר מהלוח למחשבון (PASTE)"
                 >
                   <ClipboardPaste className="w-3.5 h-3.5 text-blue-400" />
                   <span>הדבק</span>
                 </button>
 
-                {mode === 'CASH' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playKeyClick('solve');
-                      setIsCashChartOpen(true);
-                    }}
-                    className="flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 hover:text-white border border-emerald-500/40 shadow text-[10px] font-extrabold transition-all active:scale-95"
-                    title="שרטט גרף פרופיל NPV, IRR, רווח והפסד מקסימלי"
-                  >
-                    <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>גרף NPV</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playKeyClick('solve');
+                    setIsCashChartOpen(true);
+                  }}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full border shadow text-[10px] font-extrabold transition-all active:scale-95 ${
+                    mode === 'CASH'
+                      ? 'bg-emerald-600/30 hover:bg-emerald-600/45 text-emerald-200 border-emerald-400/70 ring-1 ring-emerald-400/30'
+                      : 'bg-emerald-600/15 hover:bg-emerald-600/30 text-emerald-300 hover:text-white border-emerald-500/40'
+                  }`}
+                  title="שרטט גרף פרופיל NPV, IRR, רווח והפסד מקסימלי (CASH)"
+                >
+                  <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>גרף NPV</span>
+                </button>
               </div>
             )}
 
