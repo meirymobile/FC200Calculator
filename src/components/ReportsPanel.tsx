@@ -7,6 +7,7 @@ import {
   CashFlowResults,
 } from '../types/calculator';
 import { AmortizationTable } from './AmortizationTable';
+import { CashFlowChart } from './CashFlowChart';
 import { exportSolutionToExcel, exportCashFlowToExcel } from '../services/excelService';
 import {
   BookOpen,
@@ -311,6 +312,9 @@ export const ReportsPanel: React.FC<ReportsPanelProps> = ({
                 </div>
               </div>
             )}
+
+            {/* Interactive NPV Profile Chart */}
+            <CashFlowChart params={cashFlowParams} />
 
             {/* Flows breakdown table */}
             <div className="rounded-xl border border-zinc-800 overflow-hidden bg-zinc-950">

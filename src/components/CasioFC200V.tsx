@@ -49,10 +49,11 @@ import {
 } from '../engine/solutionsGenerator';
 import { playKeyClick, toggleSound, isSoundEnabled } from '../utils/soundEffects';
 import { formatCasioLCD } from '../utils/casioFormat';
-import { Volume2, VolumeX, Settings, ChevronDown, ChevronUp, Power, ClipboardPaste, ArrowLeftRight } from 'lucide-react';
+import { Volume2, VolumeX, Settings, ChevronDown, ChevronUp, Power, ClipboardPaste, ArrowLeftRight, TrendingUp } from 'lucide-react';
 import { requestWakeLock, releaseWakeLock } from '../utils/wakeLock';
 import { copyNumberToClipboard, pasteNumberFromClipboard } from '../utils/clipboard';
 import { ExpandedTouchScreen } from './ExpandedTouchScreen';
+import { CashFlowChartModal } from './CashFlowChart';
 
 interface CasioFC200VProps {
   onSolutionGenerated: (solution: StepExplanation) => void;
@@ -90,6 +91,7 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
   // Power & Display States (Feature: Expandable Touch Screen & Power ON/OFF with Screen WakeLock)
   const [isPoweredOn, setIsPoweredOn] = useState<boolean>(true);
   const [isScreenExpanded, setIsScreenExpanded] = useState<boolean>(false);
+  const [isCashChartOpen, setIsCashChartOpen] = useState<boolean>(false);
   const [isParamHighlighted, setIsParamHighlighted] = useState<boolean>(false);
   const [compHistory, setCompHistory] = useState<Array<{ expr: string; result: string }>>([]);
 
@@ -786,18 +788,22 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
       const amort = calculateAmortizationSummary(tvmParams, amortPm1, amortPm2);
       onAmortizationUpdated(amort, tvmParams);
     } else if (mode === 'CASH') {
-      if (key === 'rate') setCfParams((p) => ({ ...p, rate: val }));
-      else if (key === 'cf0') setCfParams((p) => ({ ...p, cf0: val }));
-      else if (key.startsWith('cf_')) {
+      let updatedCf = { ...cfParams };
+      if (key === 'rate') {
+        updatedCf = { ...cfParams, rate: val };
+      } else if (key === 'cf0') {
+        updatedCf = { ...cfParams, cf0: val };
+      } else if (key.startsWith('cf_')) {
         const idx = parseInt(key.replace('cf_', ''), 10);
         const newFlows = [...cfParams.flows];
         if (newFlows[idx]) {
           newFlows[idx] = { ...newFlows[idx], flow: val };
-          setCfParams((p) => ({ ...p, flows: newFlows }));
+          updatedCf = { ...cfParams, flows: newFlows };
         }
       }
-      const res = solveCashFlow(cfParams);
-      onCashFlowUpdated(cfParams, res);
+      setCfParams(updatedCf);
+      const res = solveCashFlow(updatedCf);
+      onCashFlowUpdated(updatedCf, res);
     } else if (mode === 'CNVR') {
       setCnvrParams((p) => ({ ...p, [key.replace('cnvr_', '')]: val }));
     } else if (mode === 'COST') {
@@ -1187,6 +1193,7 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
                 playKeyClick('func');
                 setIsScreenExpanded(false);
               }}
+              onOpenCashChart={() => setIsCashChartOpen(true)}
               onSelectMode={handleSelectMode}
               timing={tvmParams.set}
               isShift={isShift}
@@ -1244,6 +1251,21 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
                   <ClipboardPaste className="w-3.5 h-3.5 text-blue-400" />
                   <span>הדבק</span>
                 </button>
+
+                {mode === 'CASH' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playKeyClick('solve');
+                      setIsCashChartOpen(true);
+                    }}
+                    className="flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 hover:text-white border border-emerald-500/40 shadow text-[10px] font-extrabold transition-all active:scale-95"
+                    title="שרטט גרף פרופיל NPV, IRR, רווח והפסד מקסימלי"
+                  >
+                    <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>גרף NPV</span>
+                  </button>
+                )}
               </div>
             )}
 
@@ -1953,6 +1975,13 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Interactive CASH NPV Profile Chart Modal */}
+      <CashFlowChartModal
+        isOpen={isCashChartOpen}
+        onClose={() => setIsCashChartOpen(false)}
+        params={cfParams}
+      />
     </div>
   );
 };

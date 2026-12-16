@@ -3,7 +3,7 @@ import { CalculatorMode, PaymentTiming } from '../types/calculator';
 import { formatCasioLCD } from '../utils/casioFormat';
 import { triggerHaptic, playKeyClick } from '../utils/soundEffects';
 import { copyNumberToClipboard, pasteNumberFromClipboard } from '../utils/clipboard';
-import { ChevronUp, Copy, Check, Sparkles, ClipboardPaste } from 'lucide-react';
+import { ChevronUp, Copy, Check, Sparkles, ClipboardPaste, TrendingUp } from 'lucide-react';
 
 export interface MenuItem {
   key: string;
@@ -24,6 +24,7 @@ interface ExpandedTouchScreenProps {
   onPasteParam?: (index: number, key: string, value: string) => void;
   onToggleTiming?: () => void;
   onCollapse: () => void;
+  onOpenCashChart?: () => void;
   onSelectMode?: (newMode: CalculatorMode) => void;
   timing: PaymentTiming;
   isShift: boolean;
@@ -45,6 +46,7 @@ export const ExpandedTouchScreen: React.FC<ExpandedTouchScreenProps> = ({
   onPasteParam,
   onToggleTiming,
   onCollapse,
+  onOpenCashChart,
   onSelectMode,
   timing,
   isShift,
@@ -406,21 +408,39 @@ export const ExpandedTouchScreen: React.FC<ExpandedTouchScreenProps> = ({
         </div>
       )}
 
-      {/* Bottom Control Bar: Collapse Screen Back to Normal & Quick Paste */}
-      <div className="mt-1.5 pt-1.5 border-t border-[#142017]/20 flex items-center justify-between text-[10px]">
-        {/* Quick Paste Button for currently active parameter */}
-        <button
-          type="button"
-          onClick={() => handlePasteIntoParam(activeIndex, menuItems[activeIndex]?.key || '')}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#142017]/10 hover:bg-[#142017]/20 text-[#142017] font-bold text-[10px] tracking-wide transition-all border border-[#142017]/30 active:scale-95 shadow-sm"
-          title="הדבק מהלוח לפרמטר הפעיל"
-        >
-          <ClipboardPaste className="w-3 h-3 text-[#142017]" />
-          <span>הדבק (PASTE)</span>
-        </button>
+      {/* Bottom Control Bar: Collapse Screen Back to Normal, Cash Graph & Quick Paste */}
+      <div className="mt-1.5 pt-1.5 border-t border-[#142017]/20 flex items-center justify-between gap-1.5 text-[10px]">
+        <div className="flex items-center gap-1.5">
+          {/* Quick Paste Button for currently active parameter */}
+          <button
+            type="button"
+            onClick={() => handlePasteIntoParam(activeIndex, menuItems[activeIndex]?.key || '')}
+            className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#142017]/10 hover:bg-[#142017]/20 text-[#142017] font-bold text-[10px] tracking-wide transition-all border border-[#142017]/30 active:scale-95 shadow-sm"
+            title="הדבק מהלוח לפרמטר הפעיל"
+          >
+            <ClipboardPaste className="w-3 h-3 text-[#142017]" />
+            <span>הדבק</span>
+          </button>
 
-        <div className="text-[#142017]/70 text-[9px] truncate max-w-[120px] sm:max-w-[150px] hidden sm:block">
-          {statusMessage || 'הקש להזנה • החזק להעתקה • הדבק'}
+          {/* Cash NPV Graph Button (only in CASH mode) */}
+          {mode === 'CASH' && onOpenCashChart && (
+            <button
+              type="button"
+              onClick={() => {
+                playKeyClick('solve');
+                onOpenCashChart();
+              }}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-[10px] tracking-wide transition-all shadow active:scale-95 border border-emerald-950/40"
+              title="פתח גרף NPV / IRR / רווח והפסד מקסימלי"
+            >
+              <TrendingUp className="w-3 h-3 text-emerald-300" />
+              <span>גרף NPV</span>
+            </button>
+          )}
+        </div>
+
+        <div className="text-[#142017]/70 text-[9px] truncate max-w-[110px] hidden sm:block">
+          {statusMessage || 'הקש להזנה • החזק להעתקה'}
         </div>
 
         {/* Up arrow collapse button */}
