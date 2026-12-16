@@ -15,11 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Job 1: Build & Deploy Web App to GitHub Pages
-  deploy-pages:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # Job 1a: Build Vite PWA Web App & Upload Pages Artifact
+  build-pages:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -45,6 +42,14 @@ jobs:
         with:
           path: './dist'
 
+  # Job 1b: Deploy to GitHub Pages (separate job prevents artifact indexing race condition)
+  deploy-pages:
+    needs: build-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
