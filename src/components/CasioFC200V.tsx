@@ -422,24 +422,126 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
     setStatusMessage('');
   };
 
+  // Commit any pending typed edit value synchronously and return fresh parameter snapshots
+  const commitPendingEdit = (): {
+    tvm: TVMParams;
+    cf: CashFlowParams;
+    smpl: SMPLParams;
+    cnvr: InterestConversionParams;
+    cost: CostSellMarginParams;
+    bevn: BEVNParams;
+    bond: BondParams;
+  } => {
+    let nextTvm = tvmParams;
+    let nextCf = cfParams;
+    let nextSmpl = smplParams;
+    let nextCnvr = cnvrParams;
+    let nextCost = costParams;
+    let nextBevn = bevnParams;
+    let nextBond = bondParams;
+
+    if (mode !== 'COMP' && isEditing && !isParamHighlighted && editValue.trim() !== '' && editValue.trim() !== '-') {
+      const num = parseFloat(editValue);
+      if (!isNaN(num)) {
+        const k = currentItem.key;
+        if (mode === 'CMPD') {
+          nextTvm = k === 'py' ? { ...tvmParams, py: num, cy: num } : { ...tvmParams, [k]: num };
+          setTvmParams(nextTvm);
+          const amort = calculateAmortizationSummary(nextTvm, amortPm1, amortPm2);
+          onAmortizationUpdated(amort, nextTvm);
+        } else if (mode === 'SMPL') {
+          const fld = k.replace('smpl_', '') as keyof SMPLParams;
+          nextSmpl = { ...smplParams, [fld]: num };
+          setSmplParams(nextSmpl);
+        } else if (mode === 'AMRT' || mode === 'AMORT') {
+          const pm1Next = k === 'pm1' ? Math.max(1, Math.round(num)) : amortPm1;
+          const pm2Next = k === 'pm2' ? Math.max(1, Math.round(num)) : amortPm2;
+          if (k === 'pm1') setAmortPm1(pm1Next);
+          if (k === 'pm2') setAmortPm2(pm2Next);
+          const amort = calculateAmortizationSummary(tvmParams, pm1Next, pm2Next);
+          onAmortizationUpdated(amort, tvmParams);
+        } else if (mode === 'CASH') {
+          if (k === 'rate') {
+            nextCf = { ...cfParams, rate: num };
+          } else if (k === 'cf0') {
+            nextCf = { ...cfParams, cf0: num };
+          } else if (k.startsWith('cf_')) {
+            const idx = parseInt(k.replace('cf_', ''), 10);
+            const newFlows = [...cfParams.flows];
+            if (newFlows[idx]) {
+              newFlows[idx] = { ...newFlows[idx], flow: num };
+              nextCf = { ...cfParams, flows: newFlows };
+            }
+          }
+          setCfParams(nextCf);
+          const res = solveCashFlow(nextCf);
+          onCashFlowUpdated(nextCf, res);
+        } else if (mode === 'CNVR') {
+          nextCnvr = { ...cnvrParams, [k.replace('cnvr_', '')]: num };
+          setCnvrParams(nextCnvr);
+        } else if (mode === 'COST') {
+          nextCost = { ...costParams, [k]: num };
+          setCostParams(nextCost);
+        } else if (mode === 'BEVN') {
+          const fld = k.replace('bevn_', '') as keyof BEVNParams;
+          nextBevn = { ...bevnParams, [fld]: num };
+          setBevnParams(nextBevn);
+        } else if (mode === 'DEPR') {
+          if (k === 'depr_n') setDeprParams((p) => ({ ...p, n: num }));
+          else if (k === 'depr_cst') setDeprParams((p) => ({ ...p, cst: num }));
+          else if (k === 'depr_sal') setDeprParams((p) => ({ ...p, sal: num }));
+          else if (k === 'depr_j') setDeprParams((p) => ({ ...p, j: num }));
+        } else if (mode === 'DAYS') {
+          if (k === 'dys_d1') setDaysParams((p) => ({ ...p, d1: String(num) }));
+          else if (k === 'dys_d2') setDaysParams((p) => ({ ...p, d2: String(num) }));
+        } else if (mode === 'BOND') {
+          if (k === 'bond_cpn') nextBond = { ...bondParams, cpn: num };
+          else if (k === 'bond_yld') nextBond = { ...bondParams, yld: num };
+          else if (k === 'bond_prc') nextBond = { ...bondParams, prc: num };
+          else if (k === 'bond_rdv') nextBond = { ...bondParams, rdv: num };
+          setBondParams(nextBond);
+        }
+      }
+    }
+
+    return {
+      tvm: nextTvm,
+      cf: nextCf,
+      smpl: nextSmpl,
+      cnvr: nextCnvr,
+      cost: nextCost,
+      bevn: nextBevn,
+      bond: nextBond,
+    };
+  };
+
   // Touch screen handlers
   const handleTouchSelectParam = (index: number) => {
     if (!isPoweredOn) return;
+    // Commit any typed edits on the previously active row before switching!
+    commitPendingEdit();
     setParamIndex(index);
     const items = getMenuItems();
     const selected = items[index];
     if (selected) {
-      setIsEditing(true);
-      setEditValue(formatCasioLCD(selected.value));
-      setIsParamHighlighted(true);
+      // Computed-only CASH output rows (NPV, IRR, PBP, NFV) should not enter text edit mode on tap
+      const isReadOnlyCashResult =
+        mode === 'CASH' && ['npv', 'irr', 'pbp', 'nfv'].includes(selected.key);
+      if (isReadOnlyCashResult || selected.isTiming) {
+        setIsEditing(false);
+        setEditValue('');
+        setIsParamHighlighted(false);
+      } else {
+        setIsEditing(true);
+        setEditValue(formatCasioLCD(selected.value));
+        setIsParamHighlighted(true);
+      }
     }
   };
 
   const handleTouchSolveParam = (key: string) => {
     if (!isPoweredOn) return;
-    setIsEditing(false);
-    setEditValue('');
-    setIsParamHighlighted(false);
+    // Do NOT clear editValue before handleSolve — let handleSolve commit pending edits first!
     handleSolve(key);
   };
 
@@ -493,11 +595,12 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
   // Add a new CASH flow period (C{n+1})
   const handleAddCashPeriod = () => {
     if (!isPoweredOn) return;
+    const { cf: latestCf } = commitPendingEdit();
     const newFlows = [
-      ...cfParams.flows,
-      { id: `${Date.now()}_${cfParams.flows.length + 1}`, flow: 0, frequency: 1 },
+      ...latestCf.flows,
+      { id: `${Date.now()}_${latestCf.flows.length + 1}`, flow: 0, frequency: 1 },
     ];
-    const updatedCf: CashFlowParams = { ...cfParams, flows: newFlows };
+    const updatedCf: CashFlowParams = { ...latestCf, flows: newFlows };
     setCfParams(updatedCf);
     const res = solveCashFlow(updatedCf);
     onCashFlowUpdated(updatedCf, res);
@@ -513,7 +616,8 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
   // Delete a CASH flow period (specific index, active period, or last period)
   const handleDeleteCashPeriod = (overrideFlowIdx?: number) => {
     if (!isPoweredOn) return;
-    if (cfParams.flows.length <= 1) {
+    const { cf: latestCf } = commitPendingEdit();
+    if (latestCf.flows.length <= 1) {
       setStatusMessage('MIN 1 PERIOD');
       return;
     }
@@ -522,14 +626,14 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
       if (currentItem.key.startsWith('cf_')) {
         targetIdx = parseInt(currentItem.key.replace('cf_', ''), 10);
       } else {
-        targetIdx = cfParams.flows.length - 1;
+        targetIdx = latestCf.flows.length - 1;
       }
     }
-    if (isNaN(targetIdx) || targetIdx < 0 || targetIdx >= cfParams.flows.length) {
-      targetIdx = cfParams.flows.length - 1;
+    if (isNaN(targetIdx) || targetIdx < 0 || targetIdx >= latestCf.flows.length) {
+      targetIdx = latestCf.flows.length - 1;
     }
-    const newFlows = cfParams.flows.filter((_, i) => i !== targetIdx);
-    const updatedCf: CashFlowParams = { ...cfParams, flows: newFlows };
+    const newFlows = latestCf.flows.filter((_, i) => i !== targetIdx);
+    const updatedCf: CashFlowParams = { ...latestCf, flows: newFlows };
     setCfParams(updatedCf);
     const res = solveCashFlow(updatedCf);
     onCashFlowUpdated(updatedCf, res);
@@ -547,6 +651,7 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
     if (!isPoweredOn) return;
     playKeyClick('func');
     if (mode === 'COMP') return;
+    commitPendingEdit();
     setIsEditing(false);
     setEditValue('');
     setIsParamHighlighted(false);
@@ -557,6 +662,7 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
     if (!isPoweredOn) return;
     playKeyClick('func');
     if (mode === 'COMP') return;
+    commitPendingEdit();
     setIsEditing(false);
     setEditValue('');
     setIsParamHighlighted(false);
@@ -610,7 +716,18 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
     // Touch Screen Input: if param was highlighted, first typed character replaces it
     if (isParamHighlighted) {
       setIsParamHighlighted(false);
-      setEditValue(char);
+      setEditValue(char === '.' ? '0.' : char);
+      return;
+    }
+
+    // Handle minus sign (-) gracefully in numeric parameter fields (negate or start negative)
+    if (char === '-') {
+      if (!isEditing || editValue === '') {
+        setIsEditing(true);
+        setEditValue('-');
+      } else {
+        setEditValue((prev) => (prev.startsWith('-') ? prev.slice(1) : '-' + prev));
+      }
       return;
     }
 
@@ -895,13 +1012,17 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
   const handleSolve = (overrideKey?: string) => {
     if (!isPoweredOn) return;
     playKeyClick('solve');
-    setIsParamHighlighted(false);
-    setIsEditing(false);
-    setEditValue('');
+
     if (mode === 'COMP') {
       handleExe();
       return;
     }
+
+    // First commit any uncommitted value the user just typed (e.g. typed CF0 or PV then tapped SOLVE!)
+    const fresh = commitPendingEdit();
+    setIsParamHighlighted(false);
+    setIsEditing(false);
+    setEditValue('');
 
     const items = getMenuItems();
     let key = currentItem.key;
@@ -915,147 +1036,164 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
 
     try {
       if (mode === 'SMPL') {
-        const key = currentItem.key;
+        const sp = fresh.smpl;
         if (key === 'smpl_si') {
-          const si = solveSMPLInterest(smplParams);
-          setSmplParams((p) => ({ ...p, si }));
-          setStatusMessage('SOLVED SI');
+          const si = solveSMPLInterest(sp);
+          setSmplParams((p) => ({ ...p, ...sp, si }));
+          setStatusMessage(`SI = ${formatCasioLCD(si)}`);
         } else if (key === 'smpl_sfv') {
-          const sfv = solveSMPLFutureValue(smplParams);
-          setSmplParams((p) => ({ ...p, sfv }));
-          setStatusMessage('SOLVED SFV');
+          const sfv = solveSMPLFutureValue(sp);
+          setSmplParams((p) => ({ ...p, ...sp, sfv }));
+          setStatusMessage(`SFV = ${formatCasioLCD(sfv)}`);
         } else if (key === 'smpl_pv') {
-          const pv = solveSMPLPrincipal(smplParams.dys, smplParams.i, smplParams.si || 5000, smplParams.set);
-          setSmplParams((p) => ({ ...p, pv }));
-          setStatusMessage('SOLVED PV');
+          const pv = solveSMPLPrincipal(sp.dys, sp.i, sp.si || 5000, sp.set);
+          setSmplParams((p) => ({ ...p, ...sp, pv }));
+          setStatusMessage(`PV = ${formatCasioLCD(pv)}`);
         } else if (key === 'smpl_i') {
-          const i = solveSMPLRate(smplParams.dys, smplParams.pv, smplParams.si || 5000, smplParams.set);
-          setSmplParams((p) => ({ ...p, i }));
-          setStatusMessage('SOLVED I%');
+          const i = solveSMPLRate(sp.dys, sp.pv, sp.si || 5000, sp.set);
+          setSmplParams((p) => ({ ...p, ...sp, i }));
+          setStatusMessage(`I% = ${formatCasioLCD(i)}`);
         } else if (key === 'smpl_dys') {
-          const dys = solveSMPLDays(smplParams.pv, smplParams.i, smplParams.si || 5000, smplParams.set);
-          setSmplParams((p) => ({ ...p, dys }));
-          setStatusMessage('SOLVED Dys');
+          const dys = solveSMPLDays(sp.pv, sp.i, sp.si || 5000, sp.set);
+          setSmplParams((p) => ({ ...p, ...sp, dys }));
+          setStatusMessage(`Dys = ${formatCasioLCD(dys)}`);
         }
       } else if (mode === 'CMPD') {
-        const key = currentItem.key;
-        let updatedParams = { ...tvmParams };
+        const updatedParams = { ...fresh.tvm };
 
         if (key === 'pmt') {
-          const res = solvePMT(tvmParams);
+          const res = solvePMT(updatedParams);
           updatedParams.pmt = res;
           setTvmParams(updatedParams);
           const sol = generateTVMSolution('pmt', updatedParams);
           onSolutionGenerated(sol);
-          setStatusMessage('SOLVED PMT');
+          setStatusMessage(`SOLVED PMT = ${formatCasioLCD(res)}`);
         } else if (key === 'pv') {
-          const res = solvePV(tvmParams);
+          const res = solvePV(updatedParams);
           updatedParams.pv = res;
           setTvmParams(updatedParams);
           const sol = generateTVMSolution('pv', updatedParams);
           onSolutionGenerated(sol);
-          setStatusMessage('SOLVED PV');
+          setStatusMessage(`SOLVED PV = ${formatCasioLCD(res)}`);
         } else if (key === 'fv') {
-          const res = solveFV(tvmParams);
+          const res = solveFV(updatedParams);
           updatedParams.fv = res;
           setTvmParams(updatedParams);
           const sol = generateTVMSolution('fv', updatedParams);
           onSolutionGenerated(sol);
-          setStatusMessage('SOLVED FV');
+          setStatusMessage(`SOLVED FV = ${formatCasioLCD(res)}`);
         } else if (key === 'n') {
-          const res = solveN(tvmParams);
+          const res = solveN(updatedParams);
           updatedParams.n = res;
           setTvmParams(updatedParams);
           const sol = generateTVMSolution('n', updatedParams);
           onSolutionGenerated(sol);
-          setStatusMessage('SOLVED n');
+          setStatusMessage(`SOLVED n = ${formatCasioLCD(res)}`);
         } else if (key === 'i') {
-          const res = solveI(tvmParams);
+          const res = solveI(updatedParams);
           updatedParams.i = res;
           setTvmParams(updatedParams);
           const sol = generateTVMSolution('i', updatedParams);
           onSolutionGenerated(sol);
-          setStatusMessage('SOLVED I%');
+          setStatusMessage(`SOLVED I% = ${formatCasioLCD(res)}`);
         }
 
         const amort = calculateAmortizationSummary(updatedParams, amortPm1, amortPm2);
         onAmortizationUpdated(amort, updatedParams);
       } else if (mode === 'AMRT' || mode === 'AMORT') {
-        const amort = calculateAmortizationSummary(tvmParams, amortPm1, amortPm2);
-        onAmortizationUpdated(amort, tvmParams);
-        const sol = generateAmortSolution(amort, tvmParams);
+        const amort = calculateAmortizationSummary(fresh.tvm, amortPm1, amortPm2);
+        onAmortizationUpdated(amort, fresh.tvm);
+        const sol = generateAmortSolution(amort, fresh.tvm);
         onSolutionGenerated(sol);
-        setStatusMessage(`AMRT ${currentItem.key.toUpperCase()}`);
+        setStatusMessage(`AMRT ${key.toUpperCase()}`);
       } else if (mode === 'CASH') {
-        const res = solveCashFlow(cfParams);
-        onCashFlowUpdated(cfParams, res);
-        const sol = generateCashFlowSolution(cfParams, res);
+        const latestCf = fresh.cf;
+        const res = solveCashFlow(latestCf);
+        onCashFlowUpdated(latestCf, res);
+        const sol = generateCashFlowSolution(latestCf, res);
         onSolutionGenerated(sol);
-        setStatusMessage(`CASH ${currentItem.key.toUpperCase()}`);
+        // Jump to NPV if user pressed physical SOLVE while sitting on an input row (I%, CF0, C1..Cn)
+        if (!['npv', 'irr', 'pbp', 'nfv'].includes(key)) {
+          const npvIdx = items.findIndex((it) => it.key === 'npv');
+          if (npvIdx !== -1) setParamIndex(npvIdx);
+          setStatusMessage(`NPV = ${formatCasioLCD(res.npv)}`);
+        } else if (key === 'npv') {
+          setStatusMessage(`SOLVED NPV = ${formatCasioLCD(res.npv)}`);
+        } else if (key === 'irr') {
+          setStatusMessage(`SOLVED IRR = ${res.irr !== null ? `${formatCasioLCD(res.irr)}%` : 'ERR'}`);
+        } else if (key === 'pbp') {
+          setStatusMessage(`SOLVED PBP = ${res.pbp !== null ? formatCasioLCD(res.pbp) : 'ERR'}`);
+        } else if (key === 'nfv') {
+          setStatusMessage(`SOLVED NFV = ${formatCasioLCD(res.nfv)}`);
+        }
       } else if (mode === 'STAT') {
         const stats = calculate1VarStats(statData);
         setStatusMessage(`STAT x̄: ${stats.mean.toFixed(2)}`);
       } else if (mode === 'CNVR') {
-        if (currentItem.key === 'eff') {
-          const eff = aprToEff(cnvrParams.apr, cnvrParams.n);
-          setCnvrParams((p) => ({ ...p, eff }));
-          setStatusMessage('SOLVED EFF');
-        } else if (currentItem.key === 'apr') {
-          const apr = effToApr(cnvrParams.eff, cnvrParams.n);
-          setCnvrParams((p) => ({ ...p, apr }));
-          setStatusMessage('SOLVED APR');
+        const cp = fresh.cnvr;
+        if (key === 'eff') {
+          const eff = aprToEff(cp.apr, cp.n);
+          setCnvrParams({ ...cp, eff });
+          setStatusMessage(`SOLVED EFF = ${formatCasioLCD(eff)}`);
+        } else if (key === 'apr') {
+          const apr = effToApr(cp.eff, cp.n);
+          setCnvrParams({ ...cp, apr });
+          setStatusMessage(`SOLVED APR = ${formatCasioLCD(apr)}`);
         }
       } else if (mode === 'COST') {
-        if (currentItem.key === 'mar') {
-          const mar = solveMargin(costParams.cst, costParams.sel);
-          setCostParams((p) => ({ ...p, mar }));
-          setStatusMessage('SOLVED MAR%');
-        } else if (currentItem.key === 'sel') {
-          const sel = solveSell(costParams.cst, costParams.mar);
-          setCostParams((p) => ({ ...p, sel }));
-          setStatusMessage('SOLVED SEL');
-        } else if (currentItem.key === 'cst') {
-          const cst = solveCost(costParams.sel, costParams.mar);
-          setCostParams((p) => ({ ...p, cst }));
-          setStatusMessage('SOLVED CST');
+        const cp = fresh.cost;
+        if (key === 'mar') {
+          const mar = solveMargin(cp.cst, cp.sel);
+          setCostParams({ ...cp, mar });
+          setStatusMessage(`SOLVED MAR% = ${formatCasioLCD(mar)}`);
+        } else if (key === 'sel') {
+          const sel = solveSell(cp.cst, cp.mar);
+          setCostParams({ ...cp, sel });
+          setStatusMessage(`SOLVED SEL = ${formatCasioLCD(sel)}`);
+        } else if (key === 'cst') {
+          const cst = solveCost(cp.sel, cp.mar);
+          setCostParams({ ...cp, cst });
+          setStatusMessage(`SOLVED CST = ${formatCasioLCD(cst)}`);
         }
       } else if (mode === 'BEVN') {
-        if (currentItem.key === 'bevn_prf') {
-          const prf = solveBEVNProfit(bevnParams);
-          setBevnParams((p) => ({ ...p, prf }));
-          setStatusMessage('SOLVED PRF');
-        } else if (currentItem.key === 'bevn_q') {
-          const q = solveBEVNQuantity(bevnParams);
-          setBevnParams((p) => ({ ...p, q }));
-          setStatusMessage('SOLVED Q');
-        } else if (currentItem.key === 'bevn_prc') {
-          const prc = solveBEVNPrice(bevnParams);
-          setBevnParams((p) => ({ ...p, prc }));
-          setStatusMessage('SOLVED PRC');
-        } else if (currentItem.key === 'bevn_vc') {
-          const vc = solveBEVNVariableCost(bevnParams);
-          setBevnParams((p) => ({ ...p, vc }));
-          setStatusMessage('SOLVED VC');
-        } else if (currentItem.key === 'bevn_fc') {
-          const fc = solveBEVNFixedCost(bevnParams);
-          setBevnParams((p) => ({ ...p, fc }));
-          setStatusMessage('SOLVED FC');
+        const bp = fresh.bevn;
+        if (key === 'bevn_prf') {
+          const prf = solveBEVNProfit(bp);
+          setBevnParams({ ...bp, prf });
+          setStatusMessage(`SOLVED PRF = ${formatCasioLCD(prf)}`);
+        } else if (key === 'bevn_q') {
+          const q = solveBEVNQuantity(bp);
+          setBevnParams({ ...bp, q });
+          setStatusMessage(`SOLVED Q = ${formatCasioLCD(q)}`);
+        } else if (key === 'bevn_prc') {
+          const prc = solveBEVNPrice(bp);
+          setBevnParams({ ...bp, prc });
+          setStatusMessage(`SOLVED PRC = ${formatCasioLCD(prc)}`);
+        } else if (key === 'bevn_vc') {
+          const vc = solveBEVNVariableCost(bp);
+          setBevnParams({ ...bp, vc });
+          setStatusMessage(`SOLVED VC = ${formatCasioLCD(vc)}`);
+        } else if (key === 'bevn_fc') {
+          const fc = solveBEVNFixedCost(bp);
+          setBevnParams({ ...bp, fc });
+          setStatusMessage(`SOLVED FC = ${formatCasioLCD(fc)}`);
         }
       } else if (mode === 'DEPR') {
-        const res = calculateDepreciation(deprParams);
+        calculateDepreciation(deprParams);
         setStatusMessage(`DEPR ${deprParams.method} YR ${deprParams.j}`);
       } else if (mode === 'DAYS') {
         const d = calculateDaysBetween(daysParams.d1, daysParams.d2, daysParams.basis);
         setStatusMessage(`DAYS: ${d}`);
       } else if (mode === 'BOND') {
-        if (currentItem.key === 'bond_prc') {
-          const prc = solveBondPrice(bondParams);
-          setBondParams((p) => ({ ...p, prc }));
-          setStatusMessage('SOLVED PRC');
-        } else if (currentItem.key === 'bond_yld') {
-          const yld = solveBondYield(bondParams);
-          setBondParams((p) => ({ ...p, yld }));
-          setStatusMessage('SOLVED YLD');
+        const bp = fresh.bond;
+        if (key === 'bond_prc') {
+          const prc = solveBondPrice(bp);
+          setBondParams({ ...bp, prc });
+          setStatusMessage(`SOLVED PRC = ${formatCasioLCD(prc)}`);
+        } else if (key === 'bond_yld') {
+          const yld = solveBondYield(bp);
+          setBondParams({ ...bp, yld });
+          setStatusMessage(`SOLVED YLD = ${formatCasioLCD(yld)}`);
         }
       }
     } catch (err: any) {
@@ -1253,7 +1391,10 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
                 playKeyClick('func');
                 setIsScreenExpanded(false);
               }}
-              onOpenCashChart={() => setIsCashChartOpen(true)}
+              onOpenCashChart={() => {
+                commitPendingEdit();
+                setIsCashChartOpen(true);
+              }}
               onAddCashPeriod={handleAddCashPeriod}
               onDeleteCashPeriod={handleDeleteCashPeriod}
               cashPeriodCount={cfParams.flows.length}
@@ -1319,6 +1460,7 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
                   type="button"
                   onClick={() => {
                     playKeyClick('solve');
+                    commitPendingEdit();
                     setIsCashChartOpen(true);
                   }}
                   className={`flex items-center gap-1 px-2.5 py-1 rounded-full border shadow text-[10px] font-extrabold transition-all active:scale-95 ${

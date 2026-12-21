@@ -349,6 +349,10 @@ export const ExpandedTouchScreen: React.FC<ExpandedTouchScreenProps> = ({
                   {item.isTiming && (
                     <button
                       type="button"
+                      onTouchStart={(e) => e.stopPropagation()}
+                      onTouchEnd={(e) => e.stopPropagation()}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onMouseUp={(e) => e.stopPropagation()}
                       onClick={(e) => {
                         e.stopPropagation();
                         playKeyClick('func');
@@ -368,6 +372,10 @@ export const ExpandedTouchScreen: React.FC<ExpandedTouchScreenProps> = ({
                   {item.canSolve && (
                     <button
                       type="button"
+                      onTouchStart={(e) => e.stopPropagation()}
+                      onTouchEnd={(e) => e.stopPropagation()}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onMouseUp={(e) => e.stopPropagation()}
                       onClick={(e) => {
                         e.stopPropagation();
                         playKeyClick('solve');
@@ -403,6 +411,10 @@ export const ExpandedTouchScreen: React.FC<ExpandedTouchScreenProps> = ({
                   {/* Copy Button */}
                   <button
                     type="button"
+                    onTouchStart={(e) => e.stopPropagation()}
+                    onTouchEnd={(e) => e.stopPropagation()}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onMouseUp={(e) => e.stopPropagation()}
                     onClick={(e) => {
                       e.stopPropagation();
                       handleCopyValue(item.value, item.label);
@@ -418,6 +430,10 @@ export const ExpandedTouchScreen: React.FC<ExpandedTouchScreenProps> = ({
                   {/* Paste Button */}
                   <button
                     type="button"
+                    onTouchStart={(e) => e.stopPropagation()}
+                    onTouchEnd={(e) => e.stopPropagation()}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onMouseUp={(e) => e.stopPropagation()}
                     onClick={(e) => {
                       e.stopPropagation();
                       handlePasteIntoParam(index, item.key);
@@ -436,7 +452,9 @@ export const ExpandedTouchScreen: React.FC<ExpandedTouchScreenProps> = ({
                       type="button"
                       disabled={cashPeriodCount <= 1}
                       onTouchStart={(e) => e.stopPropagation()}
+                      onTouchEnd={(e) => e.stopPropagation()}
                       onMouseDown={(e) => e.stopPropagation()}
+                      onMouseUp={(e) => e.stopPropagation()}
                       onClick={(e) => {
                         e.stopPropagation();
                         const flowIdx = parseInt(item.key.replace('cf_', ''), 10);
