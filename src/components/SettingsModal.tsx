@@ -359,7 +359,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <span>רענן לעדכון אחרון (נקה Cache)</span>
             </div>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-400">
-              v2.8
+              v2.9
             </span>
           </button>
         </div>

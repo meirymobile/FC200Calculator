@@ -526,7 +526,7 @@ export const ZTTableModal: React.FC<ZTTableModalProps> = ({
                     </button>
                     <input
                       type="text"
-                      inputMode="text"
+                      inputMode="decimal"
                       autoComplete="off"
                       dir="ltr"
                       value={zInput}
@@ -891,7 +891,7 @@ export const ZTTableModal: React.FC<ZTTableModalProps> = ({
                       </button>
                       <input
                         type="text"
-                        inputMode="text"
+                        inputMode="decimal"
                         autoComplete="off"
                         dir="ltr"
                         value={tInput}
@@ -1142,7 +1142,7 @@ export const ZTTableModal: React.FC<ZTTableModalProps> = ({
                           </button>
                           <input
                             type="text"
-                            inputMode="text"
+                            inputMode="decimal"
                             autoComplete="off"
                             value={mu0Input}
                             onChange={(e) => setMu0Input(normalizeNumText(e.target.value))}
