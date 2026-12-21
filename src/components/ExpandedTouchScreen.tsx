@@ -3,7 +3,7 @@ import { CalculatorMode, PaymentTiming } from '../types/calculator';
 import { formatCasioLCD } from '../utils/casioFormat';
 import { triggerHaptic, playKeyClick } from '../utils/soundEffects';
 import { copyNumberToClipboard, pasteNumberFromClipboard } from '../utils/clipboard';
-import { ChevronUp, Copy, Check, Sparkles, ClipboardPaste, TrendingUp } from 'lucide-react';
+import { ChevronUp, Copy, Check, Sparkles, ClipboardPaste, TrendingUp, Plus, Trash2 } from 'lucide-react';
 
 export interface MenuItem {
   key: string;
@@ -25,6 +25,9 @@ interface ExpandedTouchScreenProps {
   onToggleTiming?: () => void;
   onCollapse: () => void;
   onOpenCashChart?: () => void;
+  onAddCashPeriod?: () => void;
+  onDeleteCashPeriod?: (flowIndex: number) => void;
+  cashPeriodCount?: number;
   onSelectMode?: (newMode: CalculatorMode) => void;
   timing: PaymentTiming;
   isShift: boolean;
@@ -47,6 +50,9 @@ export const ExpandedTouchScreen: React.FC<ExpandedTouchScreenProps> = ({
   onToggleTiming,
   onCollapse,
   onOpenCashChart,
+  onAddCashPeriod,
+  onDeleteCashPeriod,
+  cashPeriodCount = 0,
   onSelectMode,
   timing,
   isShift,
@@ -289,6 +295,28 @@ export const ExpandedTouchScreen: React.FC<ExpandedTouchScreenProps> = ({
             touchAction: 'pan-y',
           }}
         >
+          {/* CASH Mode Period Management Header Bar */}
+          {mode === 'CASH' && onAddCashPeriod && (
+            <div className="flex items-center justify-between px-2 py-1 rounded-lg bg-[#142017]/10 border border-[#142017]/20 mb-1">
+              <span className="text-[10.5px] font-extrabold text-[#101912]">
+                תקופות תזרים: {cashPeriodCount} (C1–C{cashPeriodCount})
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  playKeyClick('solve');
+                  onAddCashPeriod();
+                }}
+                className="flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#142017] text-[#a6baa8] hover:bg-black hover:text-white text-[10px] font-black shadow-sm active:scale-95 transition-all"
+                title="הוסף תקופת תזרים חדשה"
+              >
+                <Plus className="w-3 h-3 text-emerald-400" />
+                <span>הוסף תקופה (C{cashPeriodCount + 1})</span>
+              </button>
+            </div>
+          )}
+
           {menuItems.map((item, index) => {
             const isSelected = index === activeIndex;
             const displayValue = isSelected && isEditing ? editValue : formatCasioLCD(item.value);
@@ -401,6 +429,32 @@ export const ExpandedTouchScreen: React.FC<ExpandedTouchScreenProps> = ({
                   >
                     <ClipboardPaste className="w-3.5 h-3.5" />
                   </button>
+
+                  {/* Delete Period Button (CASH C1..Cn rows) */}
+                  {mode === 'CASH' && item.key.startsWith('cf_') && onDeleteCashPeriod && (
+                    <button
+                      type="button"
+                      disabled={cashPeriodCount <= 1}
+                      onTouchStart={(e) => e.stopPropagation()}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const flowIdx = parseInt(item.key.replace('cf_', ''), 10);
+                        if (!isNaN(flowIdx)) {
+                          playKeyClick('del');
+                          onDeleteCashPeriod(flowIdx);
+                        }
+                      }}
+                      className={`p-1 rounded transition-opacity disabled:opacity-20 ${
+                        isSelected
+                          ? 'text-rose-300 hover:text-rose-100'
+                          : 'text-rose-800/75 hover:text-rose-950'
+                      }`}
+                      title={`מחק תקופה ${item.label}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             );

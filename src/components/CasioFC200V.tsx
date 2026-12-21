@@ -49,7 +49,7 @@ import {
 } from '../engine/solutionsGenerator';
 import { playKeyClick, toggleSound, isSoundEnabled } from '../utils/soundEffects';
 import { formatCasioLCD } from '../utils/casioFormat';
-import { Volume2, VolumeX, Settings, ChevronDown, ChevronUp, Power, ClipboardPaste, ArrowLeftRight, TrendingUp } from 'lucide-react';
+import { Volume2, VolumeX, Settings, ChevronDown, ChevronUp, Power, ClipboardPaste, ArrowLeftRight, TrendingUp, Plus, Trash2 } from 'lucide-react';
 import { requestWakeLock, releaseWakeLock } from '../utils/wakeLock';
 import { copyNumberToClipboard, pasteNumberFromClipboard } from '../utils/clipboard';
 import { ExpandedTouchScreen } from './ExpandedTouchScreen';
@@ -490,6 +490,58 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
     setStatusMessage(`SET: ${newTiming.toUpperCase()}`);
   };
 
+  // Add a new CASH flow period (C{n+1})
+  const handleAddCashPeriod = () => {
+    if (!isPoweredOn) return;
+    const newFlows = [
+      ...cfParams.flows,
+      { id: `${Date.now()}_${cfParams.flows.length + 1}`, flow: 0, frequency: 1 },
+    ];
+    const updatedCf: CashFlowParams = { ...cfParams, flows: newFlows };
+    setCfParams(updatedCf);
+    const res = solveCashFlow(updatedCf);
+    onCashFlowUpdated(updatedCf, res);
+    // Focus newly created period C{n} (index 0=I%, 1=CF0, 2=C1, ...)
+    const newMenuIndex = 2 + newFlows.length - 1;
+    setParamIndex(newMenuIndex);
+    setIsEditing(true);
+    setEditValue('0');
+    setIsParamHighlighted(true);
+    setStatusMessage(`ADDED C${newFlows.length}`);
+  };
+
+  // Delete a CASH flow period (specific index, active period, or last period)
+  const handleDeleteCashPeriod = (overrideFlowIdx?: number) => {
+    if (!isPoweredOn) return;
+    if (cfParams.flows.length <= 1) {
+      setStatusMessage('MIN 1 PERIOD');
+      return;
+    }
+    let targetIdx = overrideFlowIdx;
+    if (targetIdx === undefined) {
+      if (currentItem.key.startsWith('cf_')) {
+        targetIdx = parseInt(currentItem.key.replace('cf_', ''), 10);
+      } else {
+        targetIdx = cfParams.flows.length - 1;
+      }
+    }
+    if (isNaN(targetIdx) || targetIdx < 0 || targetIdx >= cfParams.flows.length) {
+      targetIdx = cfParams.flows.length - 1;
+    }
+    const newFlows = cfParams.flows.filter((_, i) => i !== targetIdx);
+    const updatedCf: CashFlowParams = { ...cfParams, flows: newFlows };
+    setCfParams(updatedCf);
+    const res = solveCashFlow(updatedCf);
+    onCashFlowUpdated(updatedCf, res);
+    setIsEditing(false);
+    setEditValue('');
+    setIsParamHighlighted(false);
+    // Clamp active menu index safely
+    const nextIdx = Math.min(2 + newFlows.length - 1, Math.max(2, 2 + targetIdx - 1));
+    setParamIndex(nextIdx);
+    setStatusMessage(`DELETED C${targetIdx + 1}`);
+  };
+
   // Up & Down navigation in parameter menu
   const handleUp = () => {
     if (!isPoweredOn) return;
@@ -581,9 +633,15 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
     }
   };
 
-  // Backspace / DEL
+  // Backspace / DEL (and SHIFT+DEL = INS period in CASH mode)
   const handleDelete = () => {
     if (!isPoweredOn) return;
+    if (isShift && mode === 'CASH') {
+      setIsShift(false);
+      playKeyClick('solve');
+      handleAddCashPeriod();
+      return;
+    }
     playKeyClick('del');
     if (mode === 'COMP') {
       setCompExpr((prev) => prev.slice(0, -1));
@@ -601,6 +659,8 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
       } else {
         setEditValue((prev) => prev.slice(0, -1));
       }
+    } else if (mode === 'CASH' && currentItem.key.startsWith('cf_')) {
+      handleDeleteCashPeriod();
     }
   };
 
@@ -1194,6 +1254,9 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
                 setIsScreenExpanded(false);
               }}
               onOpenCashChart={() => setIsCashChartOpen(true)}
+              onAddCashPeriod={handleAddCashPeriod}
+              onDeleteCashPeriod={handleDeleteCashPeriod}
+              cashPeriodCount={cfParams.flows.length}
               onSelectMode={handleSelectMode}
               timing={tvmParams.set}
               isShift={isShift}
@@ -1268,6 +1331,37 @@ export const CasioFC200V: React.FC<CasioFC200VProps> = ({
                   <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
                   <span>גרף NPV</span>
                 </button>
+
+                {/* CASH Period Add / Delete quick pills */}
+                {mode === 'CASH' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playKeyClick('solve');
+                        handleAddCashPeriod();
+                      }}
+                      className="flex items-center gap-0.5 px-2.5 py-1 rounded-full bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 hover:text-white border border-blue-500/40 shadow text-[10px] font-extrabold transition-all active:scale-95"
+                      title="הוסף תקופת תזרים חדשה (C)"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>תקופה ({cfParams.flows.length})</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={cfParams.flows.length <= 1}
+                      onClick={() => {
+                        playKeyClick('del');
+                        handleDeleteCashPeriod();
+                      }}
+                      className="flex items-center gap-0.5 px-2 py-1 rounded-full bg-rose-600/15 hover:bg-rose-600/30 text-rose-300 hover:text-white border border-rose-500/35 shadow text-[10px] font-bold transition-all active:scale-95 disabled:opacity-30"
+                      title="מחק תקופת תזרים נוכחית / אחרונה"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>מחק</span>
+                    </button>
+                  </>
+                )}
               </div>
             )}
 
