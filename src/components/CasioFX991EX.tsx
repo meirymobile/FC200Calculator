@@ -43,7 +43,9 @@ import {
   Power,
   ClipboardPaste,
   ArrowLeftRight,
+  Table2,
 } from 'lucide-react';
+import { ZTTableModal } from './ZTTableModal';
 
 interface CasioFX991EXProps {
   onOpenSettings?: () => void;
@@ -65,6 +67,7 @@ export const CasioFX991EX: React.FC<CasioFX991EXProps> = ({
   // Power & UI states
   const [isPoweredOn, setIsPoweredOn] = useState(true);
   const [isScreenExpanded, setIsScreenExpanded] = useState(false);
+  const [isZTTablesOpen, setIsZTTablesOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(isSoundEnabled());
   const [statusMessage, setStatusMessage] = useState('');
 
@@ -1124,6 +1127,7 @@ export const CasioFX991EX: React.FC<CasioFX991EXProps> = ({
               isShift={isShift}
               isAlpha={isAlpha}
               onCollapse={() => setIsScreenExpanded(false)}
+              onOpenZTTables={() => setIsZTTablesOpen(true)}
               calcExpr={calcExpr}
               calcResult={calcResult}
               calcHistory={calcHistory}
@@ -1243,27 +1247,39 @@ export const CasioFX991EX: React.FC<CasioFX991EXProps> = ({
               />
             </div>
 
-            {/* Expand Touch Screen & Quick Paste Bar under LCD */}
+            {/* Expand Touch Screen, Paste & Z/t Tables Bar under LCD */}
             {isPoweredOn && (
-              <div className="flex items-center justify-center gap-2 -mt-0.5 mb-2 z-10 relative">
+              <div className="flex items-center justify-center flex-wrap gap-1.5 -mt-0.5 mb-2 z-10 relative">
                 <button
                   type="button"
                   onClick={() => {
                     playKeyClick('func');
                     setIsScreenExpanded(true);
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1e2129] hover:bg-[#272b36] text-zinc-200 hover:text-white border border-zinc-700/60 shadow text-[10px] font-bold transition-all active:scale-95 group"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1e2129] hover:bg-[#272b36] text-zinc-200 hover:text-white border border-zinc-700/60 shadow text-[10px] font-bold transition-all active:scale-95 group"
                 >
                   <ChevronDown className="w-3.5 h-3.5 text-emerald-400 group-hover:translate-y-0.5 transition-transform animate-pulse" />
-                  <span>הרחבת מסך מגע</span>
+                  <span>הרחבת מסך</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleQuickPaste}
-                  className="flex items-center gap-1 px-3 py-1 rounded-full bg-[#1e2129] hover:bg-[#272b36] text-zinc-200 hover:text-white border border-zinc-700/60 shadow text-[10px] font-bold transition-all active:scale-95"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1e2129] hover:bg-[#272b36] text-zinc-200 hover:text-white border border-zinc-700/60 shadow text-[10px] font-bold transition-all active:scale-95"
                 >
                   <ClipboardPaste className="w-3.5 h-3.5 text-sky-400" />
                   <span>הדבק</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playKeyClick('solve');
+                    setIsZTTablesOpen(true);
+                  }}
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 hover:text-white border border-sky-500/45 shadow text-[10px] font-extrabold transition-all active:scale-95"
+                  title="פתח טבלאות Z ו-t אינטראקטיביות והזרקת ערכים לחישוב"
+                >
+                  <Table2 className="w-3.5 h-3.5 text-sky-400" />
+                  <span>טבלאות Z / t</span>
                 </button>
               </div>
             )}
@@ -1889,6 +1905,24 @@ export const CasioFX991EX: React.FC<CasioFX991EXProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Interactive Z & Student's t Tables Modal with Direct Calculator Bridge */}
+      <ZTTableModal
+        isOpen={isZTTablesOpen}
+        onClose={() => setIsZTTablesOpen(false)}
+        stats1Var={stats1Var}
+        onInjectToCalc={(valStr) => {
+          setMainMode('CALC');
+          setSubScreen('CALC_MAIN');
+          setShowFraction(false);
+          setCalcExpr((prev) => prev + valStr);
+          setStatusMessage(`INJECTED: ${valStr}`);
+        }}
+        onStoreToAns={(val) => {
+          setCalcAns(val);
+          setStatusMessage(`Ans=${formatCasioLCD(val)}`);
+        }}
+      />
     </div>
   );
 };

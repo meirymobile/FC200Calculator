@@ -18,6 +18,7 @@ import {
   ClipboardPaste,
   Plus,
   Trash2,
+  Table2,
 } from 'lucide-react';
 
 export type StatTouchTab = 'data' | 'results' | 'predict' | 'type';
@@ -31,6 +32,7 @@ interface Fx991EXTouchScreenProps {
   isShift: boolean;
   isAlpha: boolean;
   onCollapse: () => void;
+  onOpenZTTables?: () => void;
   // CALC
   calcExpr: string;
   calcResult: string;
@@ -79,6 +81,7 @@ export const Fx991EXTouchScreen: React.FC<Fx991EXTouchScreenProps> = ({
   isShift,
   isAlpha,
   onCollapse,
+  onOpenZTTables,
   calcExpr,
   calcResult,
   calcHistory,
@@ -809,15 +812,32 @@ export const Fx991EXTouchScreen: React.FC<Fx991EXTouchScreenProps> = ({
       )}
 
       {/* Bottom Control Bar */}
-      <div className="mt-1.5 pt-1.5 border-t border-[#111c15]/20 flex items-center justify-between text-[10px] shrink-0">
-        <button
-          type="button"
-          onClick={handleGlobalPaste}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#111c15]/10 hover:bg-[#111c15]/20 text-[#111c15] font-bold border border-[#111c15]/30 active:scale-95"
-        >
-          <ClipboardPaste className="w-3 h-3" />
-          <span>הדבק (PASTE)</span>
-        </button>
+      <div className="mt-1.5 pt-1.5 border-t border-[#111c15]/20 flex items-center justify-between gap-1 text-[10px] shrink-0">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={handleGlobalPaste}
+            className="flex items-center gap-1 px-2 py-1 rounded-full bg-[#111c15]/10 hover:bg-[#111c15]/20 text-[#111c15] font-bold border border-[#111c15]/30 active:scale-95"
+          >
+            <ClipboardPaste className="w-3 h-3" />
+            <span>הדבק</span>
+          </button>
+
+          {onOpenZTTables && (
+            <button
+              type="button"
+              onClick={() => {
+                playKeyClick('solve');
+                onOpenZTTables();
+              }}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-800 hover:bg-sky-900 text-white font-bold shadow active:scale-95 border border-sky-950/40"
+              title="פתח טבלאות Z ו-t אינטראקטיביות"
+            >
+              <Table2 className="w-3 h-3 text-sky-300" />
+              <span>טבלאות Z / t</span>
+            </button>
+          )}
+        </div>
 
         <button
           type="button"

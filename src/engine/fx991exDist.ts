@@ -399,3 +399,180 @@ export function decimalToFraction(value: number, maxDenominator = 10000): string
   }
   return null;
 }
+
+/**
+ * Continued fraction evaluation for Regularized Incomplete Beta I_x(a, b)
+ * using Modified Lentz's algorithm (Numerical Recipes betacf).
+ */
+function betaContinuedFraction(a: number, b: number, x: number): number {
+  const MAX_ITER = 200;
+  const EPS = 3e-15;
+  const FPMIN = 1e-300;
+
+  const qab = a + b;
+  const qap = a + 1;
+  const qam = a - 1;
+  let c = 1;
+  let d = 1 - (qab * x) / qap;
+  if (Math.abs(d) < FPMIN) d = FPMIN;
+  d = 1 / d;
+  let h = d;
+
+  for (let m = 1; m <= MAX_ITER; m++) {
+    const m2 = 2 * m;
+    // Even step
+    let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2));
+    d = 1 + aa * d;
+    if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c;
+    if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d;
+    h *= d * c;
+
+    // Odd step
+    aa = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2));
+    d = 1 + aa * d;
+    if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c;
+    if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+
+    if (Math.abs(del - 1) < EPS) break;
+  }
+
+  return h;
+}
+
+/**
+ * Regularized Incomplete Beta Function I_x(a, b) for 0 <= x <= 1, a > 0, b > 0.
+ * Accurate to ~14 significant digits.
+ */
+export function regularizedIncompleteBeta(x: number, a: number, b: number): number {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+
+  const bt = Math.exp(
+    logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x)
+  );
+
+  if (x < (a + 1) / (a + b + 2)) {
+    return (bt * betaContinuedFraction(a, b, x)) / a;
+  }
+  return 1 - (bt * betaContinuedFraction(b, a, 1 - x)) / b;
+}
+
+/**
+ * Student's t Probability Density Function f(t; df)
+ */
+export function studentTPDF(t: number, df: number): number {
+  if (!isFinite(t) || !isFinite(df) || df <= 0) {
+    throw new Error('Math ERROR: df must be > 0');
+  }
+  if (df > 1e6) return standardNormalPDF(t);
+  const logC =
+    logGamma((df + 1) / 2) - 0.5 * Math.log(df * Math.PI) - logGamma(df / 2);
+  return Math.exp(logC - ((df + 1) / 2) * Math.log(1 + (t * t) / df));
+}
+
+/**
+ * Student's t Cumulative Distribution Function P(T <= t) for df > 0
+ */
+export function studentTCDF(t: number, df: number): number {
+  if (!isFinite(t) || !isFinite(df) || df <= 0) {
+    throw new Error('Math ERROR: df must be > 0');
+  }
+  if (t === 0) return 0.5;
+  if (df > 1e6) return standardNormalCDF(t);
+
+  const x = df / (df + t * t);
+  const ib = regularizedIncompleteBeta(x, df / 2, 0.5);
+  return t > 0 ? 1 - 0.5 * ib : 0.5 * ib;
+}
+
+/**
+ * Student's t Inverse CDF: find t such that P(T <= t) = p (0 < p < 1)
+ * Exact closed forms for df=1 and df=2; Cornish-Fisher seed + Newton/bisection refinement for df >= 3.
+ */
+export function studentTInv(p: number, df: number): number {
+  if (!isFinite(p) || p <= 0 || p >= 1 || !isFinite(df) || df <= 0) {
+    throw new Error('Math ERROR: 0 < p < 1 and df > 0');
+  }
+  if (Math.abs(p - 0.5) < 1e-15) return 0;
+  if (df > 1e6) return standardNormalInv(p);
+
+  // Use symmetry: solve for upper half q = max(p, 1-p) > 0.5, then restore sign
+  const sign = p < 0.5 ? -1 : 1;
+  const q = p < 0.5 ? 1 - p : p;
+
+  if (df === 1) {
+    return sign * Math.tan(Math.PI * (q - 0.5));
+  }
+  if (df === 2) {
+    return sign * ((2 * (q - 0.5)) / Math.sqrt(2 * q * (1 - q)));
+  }
+
+  // Cornish-Fisher expansion from standard normal quantile as accurate initial guess
+  const z = standardNormalInv(q);
+  const z2 = z * z;
+  const g1 = (z * (z2 + 1)) / 4;
+  const g2 = (z * (5 * z2 * z2 + 16 * z2 + 3)) / 96;
+  const g3 = (z * (3 * z2 * z2 * z2 + 19 * z2 * z2 + 17 * z2 - 15)) / 384;
+  let t = z + g1 / df + g2 / (df * df) + g3 / (df * df * df);
+  if (!isFinite(t) || t <= 0) t = Math.max(0.5, z);
+
+  // Safeguarded bracket + Newton-Raphson refinement
+  let low = 0;
+  let high = Math.max(t * 2, 10);
+  while (studentTCDF(high, df) < q && high < 1e9) {
+    high *= 2;
+  }
+
+  for (let iter = 0; iter < 50; iter++) {
+    const cdf = studentTCDF(t, df);
+    const err = cdf - q;
+    if (Math.abs(err) < 1e-13) break;
+
+    if (err < 0) low = Math.max(low, t);
+    else high = Math.min(high, t);
+
+    const pdf = studentTPDF(t, df);
+    let next = pdf > 1e-30 ? t - err / pdf : (low + high) / 2;
+    if (!isFinite(next) || next <= low || next >= high) {
+      next = (low + high) / 2;
+    }
+    if (Math.abs(next - t) < 1e-13 * (1 + Math.abs(t))) {
+      t = next;
+      break;
+    }
+    t = next;
+  }
+
+  return sign * t;
+}
+
+/**
+ * Student's t Critical Value t_{α, df} for 1-tailed or 2-tailed significance level α
+ */
+export function studentTCritical(alpha: number, df: number, tails: 1 | 2 = 2): number {
+  if (!isFinite(alpha) || alpha <= 0 || alpha >= 1) {
+    throw new Error('Math ERROR: 0 < α < 1');
+  }
+  const cumP = tails === 2 ? 1 - alpha / 2 : 1 - alpha;
+  return studentTInv(cumP, df);
+}
+
+/**
+ * Student's t tail probabilities for given observed t and df
+ */
+export function studentTTailProb(t: number, df: number): {
+  leftTail: number;
+  rightTail: number;
+  twoTail: number;
+} {
+  const leftTail = studentTCDF(t, df);
+  const rightTail = 1 - leftTail;
+  const twoTail = Math.min(1, 2 * Math.min(leftTail, rightTail));
+  return { leftTail, rightTail, twoTail };
+}

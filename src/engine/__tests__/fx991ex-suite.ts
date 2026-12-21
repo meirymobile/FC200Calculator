@@ -16,6 +16,11 @@ import {
   normalQ,
   normalR,
   decimalToFraction,
+  studentTPDF,
+  studentTCDF,
+  studentTInv,
+  studentTCritical,
+  studentTTailProb,
 } from '../fx991exDist';
 import {
   calculateFx1Var,
@@ -249,10 +254,52 @@ assertApprox('Eval 10ℂ3', evaluateMathExpression('10ℂ3'), 120);
 assertApprox('Eval 5!', evaluateMathExpression('5!'), 120);
 assertApprox('Eval 50%', evaluateMathExpression('200×50%'), 100);
 
+// =========================================================================
+// 5. STUDENT'S T DISTRIBUTION (PDF, CDF, INV, CRITICAL VALUES)
+// =========================================================================
+assertApprox('StudentT CDF(0, 10)', studentTCDF(0, 10), 0.5, 1e-12);
+assertApprox('StudentT CDF(1, 1) Cauchy', studentTCDF(1, 1), 0.75, 1e-10);
+assertApprox('StudentT CDF(-1, 1) Cauchy', studentTCDF(-1, 1), 0.25, 1e-10);
+assertApprox('StudentT Crit(α=0.05, df=1, 2-tail)', studentTCritical(0.05, 1, 2), 12.7062047364, 1e-8);
+assertApprox('StudentT Crit(α=0.05, df=2, 2-tail)', studentTCritical(0.05, 2, 2), 4.3026527299, 1e-8);
+assertApprox('StudentT Crit(α=0.05, df=5, 2-tail)', studentTCritical(0.05, 5, 2), 2.5705818356, 1e-8);
+assertApprox('StudentT Crit(α=0.05, df=10, 2-tail)', studentTCritical(0.05, 10, 2), 2.2281388520, 1e-8);
+assertApprox('StudentT Crit(α=0.05, df=19, 2-tail)', studentTCritical(0.05, 19, 2), 2.0930240544, 1e-8);
+assertApprox('StudentT Crit(α=0.05, df=30, 2-tail)', studentTCritical(0.05, 30, 2), 2.0422724563, 1e-8);
+assertApprox('StudentT Crit(α=0.01, df=30, 2-tail)', studentTCritical(0.01, 30, 2), 2.7499956536, 1e-8);
+assertApprox('StudentT Crit(α=0.05, df=120, 2-tail)', studentTCritical(0.05, 120, 2), 1.9799304051, 1e-8);
+assertApprox('StudentT Crit(α=0.05, df=10, 1-tail)', studentTCritical(0.05, 10, 1), 1.8124611228, 1e-8);
+assertApprox('StudentT Inv symmetry (-)', studentTInv(0.025, 19), -2.0930240544, 1e-8);
+assertApprox('StudentT Round-trip CDF(Inv(0.95, 15))', studentTCDF(studentTInv(0.95, 15), 15), 0.95, 1e-11);
+assertApprox('StudentT TailProb(2.228139, 10) twoTail', studentTTailProb(2.228138852, 10).twoTail, 0.05, 1e-8);
+assertApprox('StudentT PDF(0, 1) Cauchy', studentTPDF(0, 1), 1 / Math.PI, 1e-10);
+assertThrows('StudentT df<=0', () => studentTCDF(1, 0));
+
 console.log('=============================================');
 console.log(`TOTAL FX-991EX TESTS: ${total}`);
 console.log(`PASSED: ${passed}`);
 console.log(`FAILED: ${failed}`);
+// =========================================================================
+// 5. STUDENT'S T DISTRIBUTION (PDF, CDF, INV, CRITICAL VALUES)
+// =========================================================================
+assertApprox('StudentT CDF(0, 10)', studentTCDF(0, 10), 0.5, 1e-12);
+assertApprox('StudentT CDF(1, 1) Cauchy', studentTCDF(1, 1), 0.75, 1e-10);
+assertApprox('StudentT CDF(-1, 1) Cauchy', studentTCDF(-1, 1), 0.25, 1e-10);
+assertApprox('StudentT Crit(α=0.05, df=1, 2-tail)', studentTCritical(0.05, 1, 2), 12.7062047364, 1e-8);
+assertApprox('StudentT Crit(α=0.05, df=2, 2-tail)', studentTCritical(0.05, 2, 2), 4.3026527299, 1e-8);
+assertApprox('StudentT Crit(α=0.05, df=5, 2-tail)', studentTCritical(0.05, 5, 2), 2.5705818356, 1e-8);
+assertApprox('StudentT Crit(α=0.05, df=10, 2-tail)', studentTCritical(0.05, 10, 2), 2.2281388520, 1e-8);
+assertApprox('StudentT Crit(α=0.05, df=19, 2-tail)', studentTCritical(0.05, 19, 2), 2.0930240544, 1e-8);
+assertApprox('StudentT Crit(α=0.05, df=30, 2-tail)', studentTCritical(0.05, 30, 2), 2.0422724563, 1e-8);
+assertApprox('StudentT Crit(α=0.01, df=30, 2-tail)', studentTCritical(0.01, 30, 2), 2.7499956536, 1e-8);
+assertApprox('StudentT Crit(α=0.05, df=120, 2-tail)', studentTCritical(0.05, 120, 2), 1.9799304051, 1e-8);
+assertApprox('StudentT Crit(α=0.05, df=10, 1-tail)', studentTCritical(0.05, 10, 1), 1.8124611228, 1e-8);
+assertApprox('StudentT Inv symmetry (-)', studentTInv(0.025, 19), -2.0930240544, 1e-8);
+assertApprox('StudentT Round-trip CDF(Inv(0.95, 15))', studentTCDF(studentTInv(0.95, 15), 15), 0.95, 1e-11);
+assertApprox('StudentT TailProb(2.228139, 10) twoTail', studentTTailProb(2.228138852, 10).twoTail, 0.05, 1e-8);
+assertApprox('StudentT PDF(0, 1) Cauchy', studentTPDF(0, 1), 1 / Math.PI, 1e-10);
+assertThrows('StudentT df<=0', () => studentTCDF(1, 0));
+
 console.log('=============================================');
 
 if (failed > 0) {
