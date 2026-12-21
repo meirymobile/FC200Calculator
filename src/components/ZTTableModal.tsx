@@ -280,10 +280,14 @@ export const ZTTableModal: React.FC<ZTTableModalProps> = ({
     }
   }, [tVal, dfVal]);
 
+  const normalizeNumText = (raw: string) =>
+    raw.replace(/[−–—]/g, '-').replace(/,/g, '.');
+
   // Handlers for two-way Z <-> P sync
   const handleZChange = (raw: string) => {
-    setZInput(raw);
-    const v = parseFloat(raw);
+    const clean = normalizeNumText(raw);
+    setZInput(clean);
+    const v = parseFloat(clean);
     if (isFinite(v)) {
       const p = standardNormalCDF(v);
       setPInput(p.toFixed(5));
@@ -291,9 +295,22 @@ export const ZTTableModal: React.FC<ZTTableModalProps> = ({
     }
   };
 
+  const toggleZSign = () => {
+    playKeyClick('num');
+    const trimmed = zInput.trim();
+    if (!trimmed || trimmed === '0') {
+      handleZChange('-');
+    } else if (trimmed.startsWith('-')) {
+      handleZChange(trimmed.slice(1));
+    } else {
+      handleZChange('-' + trimmed);
+    }
+  };
+
   const handlePChange = (raw: string) => {
-    setPInput(raw);
-    const p = parseFloat(raw);
+    const clean = normalizeNumText(raw);
+    setPInput(clean);
+    const p = parseFloat(clean);
     if (isFinite(p) && p > 0 && p < 1) {
       const z = standardNormalInv(p);
       setZInput(z.toFixed(4));
@@ -303,10 +320,11 @@ export const ZTTableModal: React.FC<ZTTableModalProps> = ({
 
   // Handlers for two-way t <-> alpha sync
   const handleAlphaOrDfChange = (nextAlpha: string, nextDf: string, nextTails: 1 | 2) => {
-    setAlphaInput(nextAlpha);
+    const cleanAlpha = normalizeNumText(nextAlpha);
+    setAlphaInput(cleanAlpha);
     setDfInput(nextDf);
     setTTails(nextTails);
-    const a = parseFloat(nextAlpha);
+    const a = parseFloat(cleanAlpha);
     const d = parseFloat(nextDf);
     if (isFinite(a) && a > 0 && a < 1 && isFinite(d) && d >= 1) {
       try {
@@ -319,8 +337,9 @@ export const ZTTableModal: React.FC<ZTTableModalProps> = ({
   };
 
   const handleTChange = (raw: string) => {
-    setTInput(raw);
-    const tv = parseFloat(raw);
+    const clean = normalizeNumText(raw);
+    setTInput(clean);
+    const tv = parseFloat(clean);
     if (isFinite(tv)) {
       try {
         const tp = studentTTailProb(tv, dfVal);
@@ -329,6 +348,18 @@ export const ZTTableModal: React.FC<ZTTableModalProps> = ({
       } catch {
         // ignore
       }
+    }
+  };
+
+  const toggleTSign = () => {
+    playKeyClick('num');
+    const trimmed = tInput.trim();
+    if (!trimmed || trimmed === '0') {
+      handleTChange('-');
+    } else if (trimmed.startsWith('-')) {
+      handleTChange(trimmed.slice(1));
+    } else {
+      handleTChange('-' + trimmed);
     }
   };
 
@@ -484,15 +515,26 @@ export const ZTTableModal: React.FC<ZTTableModalProps> = ({
                   <label className="text-[11px] font-bold text-sky-300 block mb-1">
                     ציון תקן (Z):
                   </label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    dir="ltr"
-                    value={zInput}
-                    onChange={(e) => handleZChange(e.target.value)}
-                    placeholder="למשל 1.96 או -0.39"
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-white font-mono text-sm font-bold focus:outline-none focus:border-sky-400"
-                  />
+                  <div className="flex items-center gap-1.5" dir="ltr">
+                    <button
+                      type="button"
+                      onClick={toggleZSign}
+                      className="px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-sky-300 font-mono text-sm font-black shrink-0 active:scale-95 transition-all"
+                      title="החלף סימן פלוס / מינוס (±)"
+                    >
+                      ±
+                    </button>
+                    <input
+                      type="text"
+                      inputMode="text"
+                      autoComplete="off"
+                      dir="ltr"
+                      value={zInput}
+                      onChange={(e) => handleZChange(e.target.value)}
+                      placeholder="למשל 1.96 או -0.39"
+                      className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-white font-mono text-sm font-bold focus:outline-none focus:border-sky-400"
+                    />
+                  </div>
                   <div className="flex flex-wrap gap-1 mt-1.5" dir="ltr">
                     {['-1.96', '1.282', '1.645', '1.96', '2.576'].map((preset) => (
                       <button
@@ -838,14 +880,25 @@ export const ZTTableModal: React.FC<ZTTableModalProps> = ({
                     <label className="text-[11px] font-bold text-emerald-300 block mb-1">
                       ערך t (קריטי או נצפה):
                     </label>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      dir="ltr"
-                      value={tInput}
-                      onChange={(e) => handleTChange(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-white font-mono text-sm font-bold focus:outline-none focus:border-emerald-400"
-                    />
+                    <div className="flex items-center gap-1.5" dir="ltr">
+                      <button
+                        type="button"
+                        onClick={toggleTSign}
+                        className="px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-emerald-300 font-mono text-sm font-black shrink-0 active:scale-95 transition-all"
+                        title="החלף סימן פלוס / מינוס (±)"
+                      >
+                        ±
+                      </button>
+                      <input
+                        type="text"
+                        inputMode="text"
+                        autoComplete="off"
+                        dir="ltr"
+                        value={tInput}
+                        onChange={(e) => handleTChange(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-white font-mono text-sm font-bold focus:outline-none focus:border-emerald-400"
+                      />
+                    </div>
                     <div className="text-[10px] text-zinc-400 mt-1.5">
                       הקלד t נצפה לחישוב p-value מדויק, או בחר α לקבלת t קריטי
                     </div>
@@ -1073,13 +1126,26 @@ export const ZTTableModal: React.FC<ZTTableModalProps> = ({
                     <div className="bg-zinc-950 rounded-xl p-2.5 border border-zinc-800 space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-sky-300">מבחן השערות לממוצע (H₀: μ = μ₀):</span>
-                        <div className="flex items-center gap-1.5" dir="ltr">
+                        <div className="flex items-center gap-1" dir="ltr">
                           <span className="text-[11px] text-zinc-400">μ₀ =</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playKeyClick('num');
+                              const t = mu0Input.trim();
+                              setMu0Input(t.startsWith('-') ? t.slice(1) : '-' + t);
+                            }}
+                            className="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-sky-300 font-mono text-xs font-black"
+                            title="החלף סימן ±"
+                          >
+                            ±
+                          </button>
                           <input
                             type="text"
-                            inputMode="decimal"
+                            inputMode="text"
+                            autoComplete="off"
                             value={mu0Input}
-                            onChange={(e) => setMu0Input(e.target.value)}
+                            onChange={(e) => setMu0Input(normalizeNumText(e.target.value))}
                             className="w-20 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-white font-mono text-xs font-bold text-center"
                           />
                         </div>
