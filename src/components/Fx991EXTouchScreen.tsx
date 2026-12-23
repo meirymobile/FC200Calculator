@@ -215,7 +215,7 @@ export const Fx991EXTouchScreen: React.FC<Fx991EXTouchScreenProps> = ({
     <div
       dir="ltr"
       style={{ direction: 'ltr' }}
-      className="relative w-full rounded-xl p-2.5 sm:p-3 bg-[#a9baab] shadow-[inset_0_3px_10px_rgba(0,0,0,0.7),inset_0_1px_2px_rgba(0,0,0,0.5),0_2px_6px_rgba(0,0,0,0.5)] border-2 border-[#121514] text-[#111c15] font-['Share_Tech_Mono',monospace] select-none flex flex-col h-[345px] sm:h-[370px] overflow-hidden"
+      className="relative w-full rounded-xl p-2.5 sm:p-3 bg-[#a9baab] shadow-[inset_0_3px_10px_rgba(0,0,0,0.7),inset_0_1px_2px_rgba(0,0,0,0.5),0_2px_6px_rgba(0,0,0,0.5)] border-2 border-[#121514] text-[#111c15] font-['Share_Tech_Mono',monospace] select-none flex flex-col flex-1 min-h-[345px] lg:flex-none lg:h-[380px] overflow-hidden"
     >
       {/* Subtle LCD dot-matrix overlay */}
       <div

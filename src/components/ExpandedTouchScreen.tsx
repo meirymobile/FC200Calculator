@@ -175,7 +175,7 @@ export const ExpandedTouchScreen: React.FC<ExpandedTouchScreenProps> = ({
     <div
       dir="ltr"
       style={{ direction: 'ltr' }}
-      className="relative w-full rounded-xl p-2.5 sm:p-3.5 bg-[#92a494] shadow-[inset_0_3px_10px_rgba(0,0,0,0.7),inset_0_1px_2px_rgba(0,0,0,0.6),0_2px_6px_rgba(0,0,0,0.5)] border-2 border-[#121413] text-[#142017] font-['Share_Tech_Mono',monospace] select-none flex flex-col h-[320px] sm:h-[350px] overflow-hidden"
+      className="relative w-full rounded-xl p-2.5 sm:p-3.5 bg-[#92a494] shadow-[inset_0_3px_10px_rgba(0,0,0,0.7),inset_0_1px_2px_rgba(0,0,0,0.6),0_2px_6px_rgba(0,0,0,0.5)] border-2 border-[#121413] text-[#142017] font-['Share_Tech_Mono',monospace] select-none flex flex-col flex-1 min-h-[340px] lg:flex-none lg:h-[365px] overflow-hidden"
     >
       {/* Subtle LCD pixel grid overlay */}
       <div

@@ -171,7 +171,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0f1115] text-slate-100 flex flex-col selection:bg-blue-600 selection:text-white">
+    <div className="min-h-[100dvh] bg-[#17181c] lg:bg-[#0f1115] text-slate-100 flex flex-col selection:bg-blue-600 selection:text-white">
       {/* Top Application Header - Hidden on mobile, shown on desktop (lg:block) */}
       <header className="hidden lg:block sticky top-0 z-30 bg-[#14161b]/95 backdrop-blur border-b border-zinc-800/80 px-4 sm:px-6 py-2.5">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
@@ -312,10 +312,10 @@ export const App: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Studio Body */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-2 sm:p-6 flex flex-col justify-center">
+      {/* Main Studio Body — Edge-to-Edge Full Screen on Mobile, Centered Studio on Desktop */}
+      <main className="flex-1 w-full lg:max-w-7xl mx-auto p-0 lg:p-6 flex flex-col lg:justify-center">
         {calculatorModel === 'fx991ex' ? (
-          <div className="flex justify-center">
+          <div className="w-full flex-1 flex flex-col lg:flex-none lg:items-center lg:justify-center">
             <CasioFX991EX
               onOpenSettings={() => setIsSettingsOpen(true)}
               onSwitchCalculator={() => setCalculatorModel('fc200v')}
@@ -329,12 +329,12 @@ export const App: React.FC = () => {
             </div>
 
             {/* Responsive Grid Layout */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="flex-1 flex flex-col lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
               
               {/* CALCULATOR COLUMN */}
               {layoutMode !== 'reportsOnly' && (
                 <div
-                  className={`flex justify-center transition-all ${
+                  className={`w-full flex-1 flex flex-col lg:flex-none lg:items-center lg:justify-center transition-all ${
                     layoutMode === 'calcOnly' ? 'lg:col-span-12' : 'lg:col-span-5'
                   } ${mobileTab === 'reports' ? 'hidden lg:flex' : 'flex'}`}
                 >
@@ -353,7 +353,7 @@ export const App: React.FC = () => {
               {/* REPORTS & EXCEL STUDIO COLUMN */}
               {layoutMode !== 'calcOnly' && (
                 <div
-                  className={`transition-all ${
+                  className={`p-2 lg:p-0 transition-all ${
                     layoutMode === 'reportsOnly' ? 'lg:col-span-12' : 'lg:col-span-7'
                   } ${mobileTab === 'calc' ? 'hidden lg:block' : 'block'} min-h-[600px]`}
                 >

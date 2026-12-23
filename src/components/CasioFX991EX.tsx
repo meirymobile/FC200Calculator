@@ -1016,12 +1016,16 @@ export const CasioFX991EX: React.FC<CasioFX991EXProps> = ({
   const hasMemory = Object.values(memory).some((v) => v !== 0);
 
   return (
-    <div dir="ltr" style={{ direction: 'ltr' }} className="flex flex-col items-center">
-      {/* Authentic Casio fx-991EX ClassWiz Matte Carbon Chassis */}
+    <div dir="ltr" style={{ direction: 'ltr' }} className="w-full flex-1 flex flex-col items-center lg:flex-none">
+      {/* Authentic Casio fx-991EX ClassWiz Matte Carbon Chassis — Full-Screen Edge-to-Edge on Mobile */}
       <div
         dir="ltr"
-        style={{ direction: 'ltr' }}
-        className="relative w-full max-w-[400px] sm:max-w-[425px] rounded-[30px] bg-[#16181d] p-3.5 sm:p-5 shadow-[0_30px_60px_-12px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.08),inset_0_1px_2px_rgba(255,255,255,0.14)] border border-[#2a2e38] select-none"
+        style={{
+          direction: 'ltr',
+          paddingTop: 'max(0.65rem, env(safe-area-inset-top))',
+          paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
+        }}
+        className="relative w-full flex-1 min-h-[100dvh] lg:min-h-0 lg:flex-none lg:max-w-[450px] rounded-none lg:rounded-[30px] bg-[#16181d] px-2.5 sm:px-4 lg:p-5 lg:shadow-[0_30px_60px_-12px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.08),inset_0_1px_2px_rgba(255,255,255,0.14)] border-0 lg:border lg:border-[#2a2e38] select-none flex flex-col justify-between"
       >
         {/* Top Branding Bar: CASIO fx-991EX CLASSWIZ | Solar | Power/Sound/Settings */}
         <div className="flex items-center justify-between pb-2 pt-0.5 border-b border-zinc-800/80 mb-2.5 px-1">
@@ -1117,7 +1121,7 @@ export const CasioFX991EX: React.FC<CasioFX991EXProps> = ({
 
         {/* Display Area: Expanded Touch Screen OR Classic High-Res LCD + Upper Keys */}
         {isScreenExpanded && isPoweredOn ? (
-          <div className="mb-2.5">
+          <div className="mb-2 flex-1 min-h-0 flex flex-col lg:flex-none">
             <Fx991EXTouchScreen
               mainMode={mainMode}
               onSelectMainMode={switchMainMode}
